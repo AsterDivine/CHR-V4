@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  EXPORT_DOCUMENT_TYPES,
+  getDocumentTypeById,
+  canExportProcurementRecord,
   filterProcurementsForExport,
   computeFinancialSummary,
   buildExportFilename,
@@ -149,3 +152,135 @@ test('buildProcurementJson outputs valid structured JSON', () => {
   assert.equal(parsed.bids.length, 1);
   assert.equal(parsed.transaction_history.length, 1);
 });
+
+test('EXPORT_DOCUMENT_TYPES exposes prioritized Combined BURS/DV, BURS, DV, and Procurement Summary options', () => {
+  assert.equal(EXPORT_DOCUMENT_TYPES.length, 4);
+  const ids = EXPORT_DOCUMENT_TYPES.map((d) => d.id);
+  assert.deepEqual(ids, [
+    'combined_burs_dv',
+    'burs',
+    'dv',
+    'procurement_summary',
+  ]);
+
+  assert.equal(getDocumentTypeById('combined_burs_dv').pending, false);
+  assert.equal(getDocumentTypeById('combined_burs_dv').recommended, true);
+  assert.equal(getDocumentTypeById('burs').pending, false);
+  assert.equal(getDocumentTypeById('dv').pending, false);
+  assert.equal(getDocumentTypeById('procurement_summary').pending, false);
+});
+
+test('canExportProcurementRecord prevents exporting loading, stale, incomplete, or errored records', () => {
+  const completeRecord = SAMPLE_PROCUREMENTS[0];
+  const incompleteSummary = SAMPLE_PROCUREMENTS[1]; // lacks bids and history arrays
+
+  // Valid complete record with Combined BURS/DV and Procurement Summary
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 1,
+      selectedDetails: completeRecord,
+      loadingDetails: false,
+      detailsError: null,
+      documentType: 'combined_burs_dv',
+    }),
+    true
+  );
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 1,
+      selectedDetails: completeRecord,
+      loadingDetails: false,
+      detailsError: null,
+      documentType: 'procurement_summary',
+    }),
+    true
+  );
+
+  // Blocked while loading
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 1,
+      selectedDetails: completeRecord,
+      loadingDetails: true,
+      detailsError: null,
+      documentType: 'combined_burs_dv',
+    }),
+    false
+  );
+
+  // Blocked on stale mismatch (selectedId = 2 but details still from id = 1)
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 2,
+      selectedDetails: completeRecord,
+      loadingDetails: false,
+      detailsError: null,
+      documentType: 'combined_burs_dv',
+    }),
+    false
+  );
+
+  // Blocked on incomplete summary row missing bids/history
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 2,
+      selectedDetails: incompleteSummary,
+      loadingDetails: false,
+      detailsError: null,
+      documentType: 'procurement_summary',
+    }),
+    false
+  );
+
+  // Blocked when details fetch failed
+  assert.equal(
+    canExportProcurementRecord({
+      selectedId: 1,
+      selectedDetails: completeRecord,
+      loadingDetails: false,
+      detailsError: 'Connection failed',
+      documentType: 'combined_burs_dv',
+    }),
+    false
+  );
+});
+
+test('XLSX filename sanitization, content-type validation, and Content-Disposition parsing work accurately', async () => {
+  const {
+    isExcelDocumentType,
+    buildExcelExportFilename,
+    isValidXlsxContentType,
+    parseContentDispositionFilename,
+  } = await import('./exportProcurement');
+
+  assert.equal(isExcelDocumentType('combined_burs_dv'), true);
+  assert.equal(isExcelDocumentType('burs'), true);
+  assert.equal(isExcelDocumentType('dv'), true);
+  assert.equal(isExcelDocumentType('procurement_summary'), false);
+
+  assert.equal(
+    buildExcelExportFilename({ reference_no: 'CHR-CAR/2024 001' }, 'combined_burs_dv', false),
+    'CHR-CAR-2024-001_BURS_DV.xlsx'
+  );
+  assert.equal(
+    buildExcelExportFilename({ reference_no: 'CHR-CAR-2024-001' }, 'burs', true),
+    'CHR-CAR-2024-001_BURS_DRAFT.xlsx'
+  );
+  assert.equal(
+    buildExcelExportFilename({ reference_no: 'CHR-CAR-2024-001' }, 'dv', false),
+    'CHR-CAR-2024-001_DV.xlsx'
+  );
+
+  assert.equal(
+    isValidXlsxContentType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    true
+  );
+  assert.equal(isValidXlsxContentType('application/json; charset=utf-8'), false);
+  assert.equal(isValidXlsxContentType('text/html'), false);
+
+  assert.equal(
+    parseContentDispositionFilename('attachment; filename="CHR-CAR-2024-001_BURS_DV.xlsx"'),
+    'CHR-CAR-2024-001_BURS_DV.xlsx'
+  );
+});
+

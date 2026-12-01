@@ -9,6 +9,215 @@
  */
 
 /**
+ * @typedef {object} ExportDocumentType
+ * @property {string} id - Unique identifier for the document type.
+ * @property {string} label - Display name shown in the Document Type selector.
+ * @property {string} buttonLabel - Action label for the primary export button.
+ * @property {string} description - Short explanation of the document format.
+ * @property {string} format - Output format family ('xlsx' or 'summary').
+ * @property {string} status - Availability status ('available' or 'pending').
+ * @property {boolean} pending - True if backend generation is still pending implementation.
+ * @property {boolean} recommended - True for the prioritized combined Excel workbook.
+ */
+
+/**
+ * Supported export document types for CHR Personnel.
+ * Combined BURS and DV Workbook (.xlsx) is prioritized because the DV worksheet
+ * contains cross-sheet formulas referencing BURs.
+ *
+ * @type {ExportDocumentType[]}
+ */
+export const EXPORT_DOCUMENT_TYPES = [
+  {
+    id: 'combined_burs_dv',
+    label: 'Combined BURS and DV Workbook',
+    buttonLabel: 'Export Combined BURS and DV (.xlsx)',
+    description:
+      'Recommended. Single Excel workbook (.xlsx) combining both CHR BURs and DV worksheets from the official template while preserving all cross-sheet formulas.',
+    format: 'xlsx',
+    status: 'available',
+    pending: false,
+    recommended: true,
+  },
+  {
+    id: 'burs',
+    label: 'Budget Utilization Request and Status (BURS)',
+    buttonLabel: 'Export BURS (.xlsx)',
+    description:
+      'Official CHR BURS Excel document populated from deterministic MySQL procurement and document details.',
+    format: 'xlsx',
+    status: 'available',
+    pending: false,
+    recommended: false,
+  },
+  {
+    id: 'dv',
+    label: 'Disbursement Voucher (DV)',
+    buttonLabel: 'Export DV (.xlsx)',
+    description:
+      'Official CHR Disbursement Voucher Excel document. If DV formulas reference BURs, both sheets are retained so formulas stay intact for Excel printing.',
+    format: 'xlsx',
+    status: 'available',
+    pending: false,
+    recommended: false,
+  },
+  {
+    id: 'procurement_summary',
+    label: 'Procurement Summary',
+    buttonLabel: 'Export CSV (.csv)',
+    description:
+      'Complete procurement record including financial metrics, supplier quotations, and chronological audit trail (CSV, JSON, or Print).',
+    format: 'summary',
+    status: 'available',
+    pending: false,
+    recommended: false,
+  },
+];
+
+/**
+ * Looks up a document type definition by its unique identifier.
+ *
+ * @param {string} documentTypeId - Document type ID (e.g. 'combined_burs_dv', 'burs', 'dv', 'procurement_summary').
+ * @returns {ExportDocumentType} Matching document type definition.
+ */
+export function getDocumentTypeById(documentTypeId) {
+  return (
+    EXPORT_DOCUMENT_TYPES.find((doc) => doc.id === documentTypeId) ||
+    EXPORT_DOCUMENT_TYPES[0]
+  );
+}
+
+/**
+ * Checks whether a document type ID corresponds to a server-generated Excel (.xlsx) workbook.
+ *
+ * @param {string} documentTypeId
+ * @returns {boolean}
+ */
+export function isExcelDocumentType(documentTypeId) {
+  return (
+    documentTypeId === 'combined_burs_dv' ||
+    documentTypeId === 'burs' ||
+    documentTypeId === 'dv'
+  );
+}
+
+/**
+ * Builds a sanitized `.xlsx` download filename derived from the procurement
+ * reference number, export type, and draft status.
+ *
+ * @param {object} procurement - Procurement object containing reference_no.
+ * @param {string} exportType  - 'combined_burs_dv' | 'burs' | 'dv'.
+ * @param {boolean} isDraft    - True when exporting an incomplete draft.
+ * @returns {string}
+ */
+export function buildExcelExportFilename(procurement, exportType, isDraft = false) {
+  const rawRef = getReferenceNumber(procurement) || `procurement-${procurement?.id || 'record'}`;
+  const safeRef = rawRef
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'CHR-PROCUREMENT';
+
+  const suffixMap = {
+    combined_burs_dv: 'BURS_DV',
+    burs: 'BURS',
+    dv: 'DV',
+  };
+  const suffix = suffixMap[exportType] || 'BURS_DV';
+  const draftTag = isDraft ? '_DRAFT' : '';
+  return `${safeRef}_${suffix}${draftTag}.xlsx`;
+}
+
+/**
+ * Verifies that an HTTP Content-Type header represents a binary Excel `.xlsx`
+ * file rather than a JSON error or HTML warning page.
+ *
+ * @param {string|null|undefined} contentType
+ * @returns {boolean}
+ */
+export function isValidXlsxContentType(contentType) {
+  if (!contentType || typeof contentType !== 'string') {
+    return false;
+  }
+  const normalized = contentType.toLowerCase();
+  return (
+    normalized.includes(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ) || normalized.includes('application/octet-stream')
+  );
+}
+
+/**
+ * Extracts a sanitized filename from an HTTP `Content-Disposition` header.
+ *
+ * @param {string|null|undefined} headerValue
+ * @returns {string|null}
+ */
+export function parseContentDispositionFilename(headerValue) {
+  if (!headerValue || typeof headerValue !== 'string') {
+    return null;
+  }
+  const utf8Match = headerValue.match(/filename\*=UTF-8''([^;\n]+)/i);
+  if (utf8Match && utf8Match[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]).replace(/["/\\]/g, '').trim() || null;
+    } catch {
+      return null;
+    }
+  }
+  const asciiMatch = headerValue.match(/filename="?([^";\n]+)"?/i);
+  if (asciiMatch && asciiMatch[1]) {
+    return asciiMatch[1].replace(/["/\\]/g, '').trim() || null;
+  }
+  return null;
+}
+
+/**
+ * Determines whether the currently selected procurement record is complete,
+ * up-to-date, and eligible for immediate export under the chosen document type.
+ * Prevents exporting stale, partially loaded, or errored records.
+ *
+ * @param {{
+ *   selectedId: number|string|null,
+ *   selectedDetails: object|null,
+ *   loadingDetails: boolean,
+ *   detailsError: string|null,
+ *   documentType: string
+ * }} state
+ * @returns {boolean} True only when complete record data is loaded and exportable.
+ */
+export function canExportProcurementRecord({
+  selectedId,
+  selectedDetails,
+  loadingDetails,
+  detailsError,
+  documentType,
+}) {
+  const docType = getDocumentTypeById(documentType);
+  if (docType.pending) {
+    return false;
+  }
+
+  if (loadingDetails || Boolean(detailsError)) {
+    return false;
+  }
+
+  if (!selectedId || !selectedDetails) {
+    return false;
+  }
+
+  // Ensure the loaded detail object belongs to the currently selected procurement ID
+  if (Number(selectedDetails.id) !== Number(selectedId)) {
+    return false;
+  }
+
+  // Require the complete arrays returned by loadProcurementDetails() (get_procurement.php)
+  if (!Array.isArray(selectedDetails.bids) || !Array.isArray(selectedDetails.history)) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Normalizes the procurement reference number across backend field aliases.
  *
  * @param {object} procurement

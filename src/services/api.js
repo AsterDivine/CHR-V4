@@ -100,7 +100,11 @@ export async function loadProcurements(status = '') {
  * @returns {Promise<object>} Complete procurement detail object.
  */
 export async function loadProcurementDetails(id) {
-  const data = await sendRequest(`/procurements/get_procurement.php?id=${id}`);
+  const encodedId = encodeURIComponent(String(id));
+  const data = await sendRequest(`/procurements/get_procurement.php?id=${encodedId}`);
+  if (!data || !data.procurement) {
+    throw new Error('Complete procurement details were not returned by the server.');
+  }
   return data.procurement;
 }
 
@@ -267,3 +271,171 @@ export async function loadDashboardSummary() {
   const data = await sendRequest('/procurements/get_dashboard_summary.php');
   return data;
 }
+
+/**
+ * Loads saved BURS and DV draft details alongside master procurement info
+ * and unconfirmed payee/amount suggestions from MySQL.
+ * Used by: ExportProcurement.jsx and DocumentDetailsForm.jsx.
+ * Connects to: Endpoint /api/documents/get_document_details.php?procurement_id=X
+ * Database tables affected: Reads from 'procurements', 'bids', and 'procurement_document_details'.
+ *
+ * @param {number|string} procurementId - Master procurement primary key ID.
+ * @returns {Promise<{
+ *   procurement: object,
+ *   document_details: object|null,
+ *   suggestions: object,
+ *   has_saved_draft: boolean,
+ *   prototype_scope: string
+ * }>} Document details response payload from PHP.
+ */
+export async function loadDocumentDetails(procurementId) {
+  const encodedId = encodeURIComponent(String(procurementId));
+  const data = await sendRequest(
+    `/documents/get_document_details.php?procurement_id=${encodedId}`
+  );
+  return data;
+}
+
+/**
+ * Saves or updates the draft BURS and DV document details for a procurement
+ * record. Incomplete drafts are permitted; empty fields are stored as NULL.
+ * Used by: DocumentDetailsForm.jsx (inside ExportProcurement.jsx).
+ * Connects to: Endpoint /api/documents/save_document_details.php
+ * Database tables affected: Writes to 'procurement_document_details' and 'transaction_history'.
+ *
+ * @param {object} payload - Normalized BURS/DV draft fields including procurement_id.
+ * @returns {Promise<object>} Saved draft payload along with success flag and message.
+ */
+export async function saveDocumentDetails(payload) {
+  const envelope = await sendRequest(
+    '/documents/save_document_details.php',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    true
+  );
+  return {
+    ...(envelope.data || {}),
+    success: envelope.success,
+    message: envelope.message,
+  };
+}
+
+/**
+ * Downloads a populated BURS/DV binary Excel workbook (.xlsx) from the PHP
+ * PhpSpreadsheet endpoint and verifies that a real non-empty XLSX binary was
+ * returned before resolving.
+ * Used by: ExportProcurement.jsx.
+ * Connects to: Endpoint /api/documents/export_documents.php
+ * Database tables affected: Reads `procurements` and `procurement_document_details`,
+ * logs export event in `transaction_history` (never changes procurement status).
+ *
+ * @param {{
+ *   procurementId: number|string,
+ *   exportType: 'combined_burs_dv'|'burs'|'dv',
+ *   allowDraft?: boolean
+ * }} params
+ * @returns {Promise<{
+ *   blob: Blob,
+ *   filename: string|null,
+ *   exportNote: string,
+ *   exportMode: string,
+ *   isDraft: boolean
+ * }>}
+ */
+export async function downloadProcurementExcel({
+  procurementId,
+  exportType = 'combined_burs_dv',
+  allowDraft = false,
+}) {
+  const params = new URLSearchParams({
+    procurement_id: String(procurementId),
+    export_type: String(exportType),
+    allow_draft: allowDraft ? '1' : '0',
+  });
+  const url = `${API_BASE_URL}/documents/export_documents.php?${params.toString()}`;
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
+      },
+    });
+  } catch (netErr) {
+    const connError = new Error(
+      `Cannot connect to PHP Excel export endpoint at ${url}. Verify that 'php -S localhost:8000' and MySQL are running.`
+    );
+    connError.original = netErr;
+    throw connError;
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+
+  // Handle structured JSON error responses (422 missing fields, 404 missing template, 500 Composer missing)
+  if (!response.ok || contentType.toLowerCase().includes('application/json')) {
+    let errorMessage = `Excel export failed (HTTP ${response.status}).`;
+    let errorData = null;
+    try {
+      const jsonErr = await response.json();
+      if (jsonErr && jsonErr.message) {
+        errorMessage = jsonErr.message;
+      }
+      errorData = jsonErr?.data || null;
+    } catch {
+      // Fallback if PHP emitted non-JSON server error
+      try {
+        const textBody = await response.text();
+        if (textBody && textBody.trim()) {
+          errorMessage = `Excel export failed (HTTP ${response.status}): ${textBody.trim().slice(0, 220)}`;
+        }
+      } catch {
+        // Keep generic HTTP error message
+      }
+    }
+
+    const err = new Error(errorMessage);
+    err.status = response.status;
+    err.data = errorData;
+    throw err;
+  }
+
+  // Strictly verify we received an XLSX binary (never accidentally download corrupted HTML/PHP warning text)
+  const lowerType = contentType.toLowerCase();
+  const isXlsxBinary =
+    lowerType.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') ||
+    lowerType.includes('application/octet-stream');
+
+  if (!isXlsxBinary) {
+    throw new Error(
+      `Unexpected response type "${contentType || 'unknown'}" from Excel export endpoint. Ensure no PHP warnings or HTML output are printed.`
+    );
+  }
+
+  const blob = await response.blob();
+  if (!blob || blob.size === 0) {
+    throw new Error('The server returned an empty Excel file (0 bytes).');
+  }
+
+  // Extract sanitized filename from Content-Disposition if exposed by CORS
+  const disposition = response.headers.get('content-disposition') || '';
+  let filename = null;
+  const asciiMatch = disposition.match(/filename="?([^";\n]+)"?/i);
+  if (asciiMatch && asciiMatch[1]) {
+    filename = asciiMatch[1].replace(/["/\\]/g, '').trim() || null;
+  }
+
+  return {
+    blob,
+    filename,
+    exportNote: response.headers.get('x-chr-export-note') || '',
+    exportMode: response.headers.get('x-chr-export-mode') || exportType,
+    isDraft: (response.headers.get('x-chr-export-status') || '') === 'draft' || allowDraft,
+  };
+}
+
+
