@@ -7,8 +7,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 /**
- * @param mysqli $conn Active MySQLi database connection.
- * @return array Dashboard KPIs, recent procurements, and recent history logs.
+ *@param mysqli $conn Active MySQLi database connection.
+ *@return array Dashboard KPIs, recent procurements, and recent history logs.
  */
 
 //statsitics for CHR

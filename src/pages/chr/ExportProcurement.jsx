@@ -12,10 +12,10 @@ import {
 } from '../../utils/exportProcurement.js';
 
 /**
- * Maps procurement status strings to clean CSS badge classes.
- *
- * @param {string} status - Procurement status string.
- * @returns {string} CSS class name.
+ *Maps procurement status strings to clean CSS badge classes.
+
+ *@param {string} status - Procurement status string.
+ *@returns {string} CSS class name.
  */
 function getStatusBadgeClass(status) {
   switch (status) {
@@ -37,11 +37,11 @@ function getStatusBadgeClass(status) {
 }
 
 /**
- * Triggers a browser file download from string content.
- *
- * @param {string} content  - File text content.
- * @param {string} filename - Download file name.
- * @param {string} mimeType - MIME type string.
+Triggers a browser file download from string content.
+
+*@param {string} content  - File text content.
+*@param {string} filename - Download file name.
+*@param {string} mimeType - MIME type string.
  */
 function triggerFileDownload(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -70,7 +70,7 @@ export default function ExportProcurement() {
   const [exportNotice, setExportNotice] = useState('');
 
   /**
-   * Loads all procurement records from MySQL so users can search and select a project.
+  Loads all procurement records from MySQL so users can search and select a project.
    */
   const fetchProcurementList = async () => {
     setLoadingList(true);
@@ -91,9 +91,9 @@ export default function ExportProcurement() {
   }, []);
 
   /**
-   * Loads full details (bids + transaction history) when a procurement is selected.
-   *
-   * @param {object} procurement - Summary procurement row chosen from the search list.
+  Loads full details (bids + transaction history) when a procurement is selected.
+  
+  *@param {object} procurement - Summary procurement row chosen from the search list.
    */
   const handleSelectProcurement = async (procurement) => {
     setSelectedId(procurement.id);

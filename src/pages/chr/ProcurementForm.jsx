@@ -28,8 +28,8 @@ const PROCUREMENT_TYPE_OPTIONS = [
 ];
 
 /**
- * @param {number|string|null} amount - Monetary value from MySQL.
- * @returns {string} Formatted peso string (e.g., ₱150,000.00).
+ *@param {number|string|null} amount  money amount from MySQL
+ *@returns {string} Formatted peso string
  */
 
 //Peso format
@@ -46,8 +46,7 @@ function formatPeso(amount) {
 }
 
 /**
-
- * @returns {object} Initial procurement form state.
+*@returns {object} Initial procurement form state.
  */
 
 function createEmptyProcurement() {
@@ -64,10 +63,10 @@ function createEmptyProcurement() {
 }
 
 /**
- * Validates required procurement fields in React before sending to PHP.
- * Checks Reference Number, Title, ABC (> 0), and Submission Deadline.
- * @param {object} data - Current procurement form state.
- * @returns {{ isValid: boolean, errors: object }} Validation result and per-field error messages.
+ *Validates required procurement fields in React before sending to PHP.
+ *Checks Reference Number, Title, if ABC > 0, and Submission Deadline
+ *@param {object} data - Current procurement form state.
+ *@returns {{ isValid: boolean, errors: object }} Validation result and per-field error messages.
  */
 function validateProcurementForm(data) {
   const errors = {};
@@ -97,7 +96,7 @@ function validateProcurementForm(data) {
 }
 
 /**
- * @returns {JSX.Element}
+*@returns {JSX.Element}
  */
 export default function ProcurementForm() {
   const navigate = useNavigate();
@@ -154,7 +153,7 @@ export default function ProcurementForm() {
   }, [isEditMode, loadExistingProcurement]);
 
   /**
-   * @param {React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>} event
+  *@param {React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>} event
    */
   const handleInputChange = (event) => {
     const { name, value } = event.target;
@@ -181,8 +180,8 @@ export default function ProcurementForm() {
   };
 
   /**
-   * Validates the form in React, then connects to the PHP backend via fetch():
-   * @param {React.FormEvent<HTMLFormElement>} event
+  Validates the form in React, then connects to the PHP backend via fetch():
+  *@param {React.FormEvent<HTMLFormElement>} event
    */
   const handleSubmit = async (event) => {
     event.preventDefault();

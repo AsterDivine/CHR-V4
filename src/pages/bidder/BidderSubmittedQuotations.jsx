@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { loadBids } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * Used by: BidderSubmittedQuotations component.
- * Connects to: Local formatting utility.
- * Database table affected: None.
- *
- * @param {number|null} val - Amount to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *Used by: BidderSubmittedQuotations component.
+ *Connects to: Local formatting utility.
+ *Database table affected: None.
+
+ *@param {number|null} val - Amount to format.
+ *@returns {string} Formatted currency string.
  */
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -20,13 +20,13 @@ function formatCurrency(val) {
 }
 
 /**
- * Maps bid evaluation status to CSS badge classes.
- * Used by: BidderSubmittedQuotations component.
- * Connects to: Local style helper.
- * Database table affected: None.
- *
- * @param {string} status - Bid evaluation status.
- * @returns {string} CSS class name.
+ *Maps bid evaluation status to CSS badge classes.
+ *Used by: BidderSubmittedQuotations component.
+ *Connects to: Local style helper.
+ *Database table affected: None.
+
+ *@param {string} status - Bid evaluation status.
+ *@returns {string} CSS class name.
  */
 function getBidBadgeClass(status) {
   switch (status) {
@@ -43,12 +43,12 @@ function getBidBadgeClass(status) {
 }
 
 /**
- * BidderSubmittedQuotations Component
- * Allows prospective suppliers to review all price quotations submitted into the centralized system.
- * Displays supplier company name, project title, quoted amount, and real-time BAC evaluation status.
- * Used by: App.jsx at route /bidder/my-quotations.
- * Connects to: /api/procurements/get_bids.php
- * Database tables affected: Reads from 'bids' and 'procurements'.
+BidderSubmittedQuotations Component
+Allows prospective suppliers to review all price quotations submitted into the centralized system.
+Displays supplier company name, project title, quoted amount, and real-time BAC evaluation status.
+Used by: App.jsx at route /bidder/my-quotations.
+Connects to: /api/procurements/get_bids.php
+Database tables affected: Reads from 'bids' and 'procurements'.
  */
 export default function BidderSubmittedQuotations() {
   const [bids, setBids] = useState([]);
@@ -56,9 +56,9 @@ export default function BidderSubmittedQuotations() {
   const [error, setError] = useState(null);
 
   /**
-   * Fetches all submitted quotations from the PHP backend.
-   * Connects to: /api/procurements/get_bids.php
-   * Database tables affected: Reads from bids and procurements.
+  Fetches all submitted quotations from the PHP backend.
+  Connects to: /api/procurements/get_bids.php
+  Database tables affected: Reads from bids and procurements.
    */
   const fetchAllBids = async () => {
     setLoading(true);

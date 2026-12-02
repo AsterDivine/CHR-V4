@@ -1,18 +1,18 @@
 /**
- * =============================================================================
- * CENTRALIZED PROCUREMENT TRACKING AND FINANCIAL MONITORING SYSTEM (CHR-CAR)
- * File: src/utils/exportProcurement.js
- * =============================================================================
- *
- * Pure utility functions for searching, summarizing, and exporting
- * CHR-CAR procurement records (CSV and JSON formats).
+=============================================================================
+CENTRALIZED PROCUREMENT TRACKING AND FINANCIAL MONITORING SYSTEM (CHR-CAR)
+File: src/utils/exportProcurement.js
+=============================================================================
+
+Pure utility functions for searching, summarizing, and exporting
+CHR-CAR procurement records (CSV and JSON formats).
  */
 
 /**
- * Normalizes the procurement reference number across backend field aliases.
- *
- * @param {object} procurement
- * @returns {string}
+ *Normalizes the procurement reference number across backend field aliases.
+
+ *@param {object} procurement
+ *@returns {string}
  */
 export function getReferenceNumber(procurement) {
   if (!procurement) return '';
@@ -20,12 +20,12 @@ export function getReferenceNumber(procurement) {
 }
 
 /**
- * Filters a list of procurement records by Reference No. or Project Title.
- *
- * @template T
- * @param {Array<T>} procurements - Loaded procurement records from MySQL.
- * @param {string} [query]        - Search text entered by the user.
- * @returns {Array<T>} Matching procurement records.
+ *Filters a list of procurement records by Reference No. or Project Title.
+
+ *@template T
+ *@param {Array<T>} procurements - Loaded procurement records from MySQL.
+ *@param {string} [query]        - Search text entered by the user.
+ *@returns {Array<T>} Matching procurement records.
  */
 export function filterProcurementsForExport(procurements, query = '') {
   if (!Array.isArray(procurements)) {
@@ -45,10 +45,10 @@ export function filterProcurementsForExport(procurements, query = '') {
 }
 
 /**
- * Formats a numeric value into Philippine Peso currency format.
- *
- * @param {number|string|null|undefined} value
- * @returns {string}
+ *Formats a numeric value into Philippine Peso currency format.
+
+ *@param {number|string|null|undefined} value
+ *@returns {string}
  */
 export function formatExportCurrency(value) {
   if (value === null || value === undefined || value === '' || Number.isNaN(Number(value))) {
@@ -64,10 +64,10 @@ export function formatExportCurrency(value) {
 }
 
 /**
- * Computes financial metrics for a single procurement record.
- *
- * @param {object} procurement
- * @returns {{ abc: number, awardedAmount: number|null, savings: number|null, savingsRate: string|null, totalBids: number }}
+ *Computes financial metrics for a single procurement record.
+
+ *@param {object} procurement
+ *@returns {{ abc: number, awardedAmount: number|null, savings: number|null, savingsRate: string|null, totalBids: number }}
  */
 export function computeFinancialSummary(procurement) {
   const abc = Number(procurement?.abc || 0);
@@ -105,11 +105,11 @@ export function computeFinancialSummary(procurement) {
 }
 
 /**
- * Builds a filesystem-safe export filename for a procurement record.
- *
- * @param {object} procurement
- * @param {string} extension - File extension without leading dot (e.g. 'csv', 'json').
- * @returns {string}
+ *Builds a filesystem-safe export filename for a procurement record.
+
+ *@param {object} procurement
+ *@param {string} extension - File extension without leading dot (e.g. 'csv', 'json').
+ *@returns {string}
  */
 export function buildExportFilename(procurement, extension = 'csv') {
   const rawRef = getReferenceNumber(procurement) || `procurement-${procurement?.id || 'record'}`;
@@ -121,10 +121,10 @@ export function buildExportFilename(procurement, extension = 'csv') {
 }
 
 /**
- * Escapes a single cell value according to RFC 4180 CSV rules.
- *
- * @param {unknown} value
- * @returns {string}
+ *Escapes a single cell value according to RFC 4180 CSV rules.
+
+ *@param {unknown} value
+ *@returns {string}
  */
 export function escapeCsvCell(value) {
   if (value === null || value === undefined) {
@@ -138,22 +138,22 @@ export function escapeCsvCell(value) {
 }
 
 /**
- * Converts a 2D array of rows into an RFC 4180 CSV string.
- *
- * @param {Array<Array<unknown>>} rows
- * @returns {string}
+ *Converts a 2D array of rows into an RFC 4180 CSV string.
+
+ *@param {Array<Array<unknown>>} rows
+ *@returns {string}
  */
 function rowsToCsv(rows) {
   return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
 /**
- * Generates a structured CSV report for a single selected procurement record,
- * including its project summary, financial metrics, submitted bids, and audit trail.
- *
- * @param {object} procurement
- * @param {string} [exportedAtIso]
- * @returns {string}
+ *Generates a structured CSV report for a single selected procurement record,
+ *including its project summary, financial metrics, submitted bids, and audit trail.
+
+ *@param {object} procurement
+ *@param {string} [exportedAtIso]
+ *@returns {string}
  */
 export function buildProcurementCsv(procurement, exportedAtIso = new Date().toISOString()) {
   const refNo = getReferenceNumber(procurement);
@@ -243,11 +243,11 @@ export function buildProcurementCsv(procurement, exportedAtIso = new Date().toIS
 }
 
 /**
- * Generates a formatted JSON export string for a single selected procurement record.
- *
- * @param {object} procurement
- * @param {string} [exportedAtIso]
- * @returns {string}
+ *Generates a formatted JSON export string for a single selected procurement record.
+
+ *@param {object} procurement
+ *@param {string} [exportedAtIso]
+ *@returns {string}
  */
 export function buildProcurementJson(procurement, exportedAtIso = new Date().toISOString()) {
   const refNo = getReferenceNumber(procurement);

@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 /**
- * @param array $data Raw decoded JSON or $_POST payload from the client.
- * @return array Sanitized and validated fields ready for database insertion.
+ *@param array $data Raw decoded JSON or $_POST payload from the client.
+ *@return array Sanitized and validated fields ready for database insertion.
  */
 
 //validation
@@ -69,9 +69,9 @@ function validateProcurementInput($data) {
 }
 
 /**
- * @param mysqli $conn  Active MySQLi database connection.
- * @param string $refNo Reference number to check for duplicates.
- * @return bool True if a duplicate exists, false otherwise.
+ *@param mysqli $conn  Active MySQLi database connection.
+ *@param string $refNo Reference number to check for duplicates.
+ *@return bool True if a duplicate exists, false otherwise.
  */
 
 
@@ -92,9 +92,9 @@ function isDuplicateReferenceNo($conn, $refNo) {
 }
 
 /**
- * @param mysqli $conn Active MySQLi database connection.
- * @param array  $validData Sanitized procurement fields from validateProcurementInput().
- * @return int Primary key ID of the newly created procurement record.
+ *@param mysqli $conn Active MySQLi database connection.
+ *@param array  $validData Sanitized procurement fields from validateProcurementInput().
+ *@return int Primary key ID of the newly created procurement record.
  */
 
 function createProcurementRecord($conn, $validData) {

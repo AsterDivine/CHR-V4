@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { loadBids, selectWinningBid, loadProcurements } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * @param {number|null} val - Amount to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *@param {number|null} val - Amount to format.
+ *@returns {string} Formatted currency string.
  */
 
 function formatCurrency(val) {
@@ -17,9 +17,9 @@ function formatCurrency(val) {
 }
 
 /**
- * Maps bid status strings to clean CSS badge classes.
- * @param {string} status - Bid status string.
- * @returns {string} CSS class name for styling.
+ *Maps bid status strings to clean CSS badge classes.
+ *@param {string} status - Bid status string.
+ *@returns {string} CSS class name for styling.
  */
 
 function getBidBadgeClass(status) {
@@ -39,9 +39,9 @@ function getBidBadgeClass(status) {
 }
 
 /**
- * CHRBids Component
- * CHR Personnel evaluation portal for supplier quotations across all projects.
- * Lists all submitted price bids, shows potential savings, and allows awarding.
+CHRBids Component
+CHR Personnel evaluation portal for supplier quotations across all projects.
+Lists all submitted price bids, shows potential savings, and allows awarding.
  */
 
 export default function CHRBids() {
@@ -55,7 +55,7 @@ export default function CHRBids() {
   const [submittingId, setSubmittingId] = useState(null);
 
   /**
-   * Loads all submitted bids and active procurements from the PHP backend.
+  Loads all submitted bids and active procurements from the PHP backend.
    */
 
   const fetchData = async () => {
@@ -81,9 +81,9 @@ export default function CHRBids() {
   }, [selectedProcurementFilter]);
 
   /**
-   * Handles selection of a winning quotation by CHR Personnel.
-   * 
-   * @param {object} bid - The bid object being awarded.
+  Handles selection of a winning quotation by CHR Personnel.
+  
+  *@param {object} bid - The bid object being awarded.
    */
 
   const handleSelectWinner = async (bid) => {

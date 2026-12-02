@@ -3,13 +3,10 @@ import { Link } from 'react-router-dom';
 import { loadTransactionHistory } from '../../services/api.js';
 
 /**
- * Maps action types to visual badge CSS classes.
- * Used by: TransactionHistoryView to format action badges.
- * Connects to: Local style helper.
- * Database table affected: None.
- *
- * @param {string} action - Action string from transaction_history table.
- * @returns {string} CSS class name.
+ *Maps action types to visual badge CSS classes.
+
+ *@param {string} action - Action string from transaction_history table.
+ *@returns {string} CSS class name.
  */
 function getActionBadgeClass(action) {
   switch (action) {
@@ -27,25 +24,16 @@ function getActionBadgeClass(action) {
 }
 
 /**
- * TransactionHistoryView Component
- * Dedicated centralized audit trail ledger displaying all chronological activities
- * recorded across the CHR-CAR procurement lifecycle.
- * Provides transparent accountability for capstone defense review.
- * Used by: App.jsx at route /chr/history.
- * Connects to: /api/procurements/get_history.php
- * Database tables affected: Reads from 'transaction_history' and 'procurements'.
- */
+TransactionHistoryView Component
+Dedicated centralized audit trail ledger displaying all chronological activities
+recorded across the CHR-CAR procurement lifecycle. */
 export default function TransactionHistoryView() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filterQuery, setFilterQuery] = useState('');
 
-  /**
-   * Loads the transaction audit history from the PHP backend.
-   * Connects to: /api/procurements/get_history.php
-   * Database tables affected: Reads from transaction_history.
-   */
+  // Loads the transaction audit history from PHP backend
   const fetchLogs = async () => {
     setLoading(true);
     setError(null);
@@ -64,12 +52,8 @@ export default function TransactionHistoryView() {
   }, []);
 
   /**
-   * Filters audit logs client-side by keyword or procurement reference.
-   * Used by: Render method.
-   * Connects to: Local filterQuery state.
-   * Database table affected: None.
-   *
-   * @returns {Array} Filtered log entries.
+  Filters audit logs client-side by keyword or procurement reference.
+  @returns {Array} Filtered log entries.
    */
   const getFilteredLogs = () => {
     if (!filterQuery.trim()) return logs;

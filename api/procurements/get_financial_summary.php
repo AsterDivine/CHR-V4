@@ -6,12 +6,10 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 /**
- * Used by: React component SimpleFinancialMonitoring.jsx and CHRDashboard.jsx.
- * Connects to: Endpoint /api/procurements/get_financial_summary.php
- * 
- * 
- * @param mysqli $conn Active MySQLi database connection.
- * @return array Financial summary totals and project rows.
+ *Used by: React component SimpleFinancialMonitoring.jsx and CHRDashboard.jsx.
+ *Connects to: Endpoint /api/procurements/get_financial_summary.php
+ *@param mysqli $conn Active MySQLi database connection.
+ *@return array Financial summary totals and project rows.
  */
 
 

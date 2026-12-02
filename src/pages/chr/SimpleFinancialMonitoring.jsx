@@ -3,14 +3,10 @@ import { Link } from 'react-router-dom';
 import { loadFinancialSummary } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * Used by: SimpleFinancialMonitoring component to display financial columns.
- * Connects to: Local formatting utility.
- * Database table affected: None.
- *
- * @param {number|null} val - Amount to format.
- * @returns {string} Formatted currency string.
- */
+Formats a numeric value into Peso, 2 decimals, thousands comma
+@param {number|null} val   Amount to format.
+@returns {string}   Formatted currency string.
+*/
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
   return '₱ ' + Number(val).toLocaleString('en-US', {
@@ -20,14 +16,10 @@ function formatCurrency(val) {
 }
 
 /**
- * Maps procurement status to CSS badge classes.
- * Used by: SimpleFinancialMonitoring component.
- * Connects to: Local style helper.
- * Database table affected: None.
- *
- * @param {string} status - Procurement status string.
- * @returns {string} CSS class name.
- */
+Maps procurement status to CSS badge classes.
+@param {string} status Procurement status string.
+@returns {string} CSS class name.
+*/
 function getStatusBadgeClass(status) {
   switch (status) {
     case 'Published / Open':
@@ -45,27 +37,19 @@ function getStatusBadgeClass(status) {
 }
 
 /**
- * SimpleFinancialMonitoring Component
- * Regional financial monitoring module for CHR-CAR procurement projects.
- * Calculates and tracks:
- * - Total Approved Budget for the Contract (ABC)
- * - Total Awarded Contracts
- * - Realized Procurement Savings (Formula: ABC - Awarded Amount)
- * - Overall Regional Savings Rate
- * Used by: App.jsx at route /chr/financials.
- * Connects to: /api/procurements/get_financial_summary.php
- * Database tables affected: Reads from 'procurements' and 'bids'.
- */
+SimpleFinancialMonitoring Component
+Regional financial monitoring module for CHR-CAR procurement projects.
+Calculates and tracks:
+Total Approved Budget for the Contract (ABC)
+Total Awarded Contracts
+Realized Procurement Savings (Formula: ABC - Awarded Amount)
+*/
 export default function SimpleFinancialMonitoring() {
   const [financialData, setFinancialData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  /**
-   * Fetches financial aggregates and project rows from the PHP backend.
-   * Connects to: /api/procurements/get_financial_summary.php
-   * Database tables affected: Reads from procurements and bids.
-   */
+  //fetches financial summary from backend
   const fetchSummary = async () => {
     setLoading(true);
     setError(null);

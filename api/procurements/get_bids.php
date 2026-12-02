@@ -5,9 +5,9 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 /**
- * @param mysqli   $conn          Active MySQLi database connection.
- * @param int|null $procurementId Optional procurement filter.
- * @return array Array of bids with connected project titles and ABC values.
+ *@param mysqli   $conn          Active MySQLi database connection.
+ *@param int|null $procurementId Optional procurement filter.
+ *@return array Array of bids with connected project titles and ABC values.
  */
 function fetchBidList($conn, $procurementId = null) {
     $sql = '

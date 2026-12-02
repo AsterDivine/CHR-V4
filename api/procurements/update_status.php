@@ -10,10 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 /**
- * Transitions the procurement status and records the audit history.
- * @param mysqli $conn Active MySQLi database connection.
- * @param array  $data Input payload containing id, status, and remarks.
- * @return void
+ *Transitions the procurement status and records the audit history.
+ *@param mysqli $conn Active MySQLi database connection.
+ *@param array  $data Input payload containing id, status, and remarks.
+ *@return void
  */
 
 function updateProcurementStatusAndStage($conn, $data) {

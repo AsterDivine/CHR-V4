@@ -6,9 +6,9 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 /**
- * @param mysqli $conn   Active MySQLi database connection from getDbConnection().
- * @param string $status Optional procurement status filter string.
- * @return array List of procurement rows from MySQL sorted newest first.
+ *@param mysqli $conn   Active MySQLi database connection from getDbConnection().
+ *@param string $status Optional procurement status filter string.
+ *@return array List of procurement rows from MySQL sorted newest first.
  */
 
 function fetchProcurementList($conn, $status = '') {

@@ -2,30 +2,30 @@ import React from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 
 /**
- * Determines whether the current route belongs to the CHR Personnel module.
- * Used by: Navigation component to highlight the active prototype view mode.
- * Connects to: Browser URL route via React Router useLocation().
- * Database table affected: None (UI routing state helper).
- *
- * @param {string} pathname - Current window pathname.
- * @returns {boolean} True if on a CHR route.
+ *Determines whether the current route belongs to the CHR Personnel module.
+ *Used by: Navigation component to highlight the active prototype view mode.
+ *Connects to: Browser URL route via React Router useLocation().
+ *Database table affected: None (UI routing state helper).
+
+ *@param {string} pathname - Current window pathname.
+ *@returns {boolean} True if on a CHR route.
  */
 function isChrRoute(pathname) {
   return pathname.startsWith('/chr');
 }
 
 /**
- * Navigation Component
- * Provides semantic HTML5 header, navigation bar, and sidebar for the 50% prototype.
- * Features an instant prototype role switcher allowing evaluators to toggle between
- * CHR Personnel pages and Bidder pages without authentication or sessions.
- *
- * Scope notice displayed prominently:
- * "Prototype only — authentication and final access control will be implemented in a later development stage."
- *
- * Used by: App.jsx as the primary application layout wrapper.
- * Connects to: Client-side routing.
- * Database table affected: None.
+Navigation Component
+Provides semantic HTML5 header, navigation bar, and sidebar for the 50% prototype.
+Features an instant prototype role switcher allowing evaluators to toggle between
+CHR Personnel pages and Bidder pages without authentication or sessions.
+
+Scope notice displayed prominently:
+"Prototype only — authentication and final access control will be implemented in a later development stage."
+
+Used by: App.jsx as the primary application layout wrapper.
+Connects to: Client-side routing.
+Database table affected: None.
  */
 export default function Navigation({ children }) {
   const navigate = useNavigate();
@@ -34,12 +34,12 @@ export default function Navigation({ children }) {
   const isHome = location.pathname === '/';
 
   /**
-   * Switches the active prototype view between CHR Personnel and Bidder modules.
-   * Used by: Prototype switcher buttons in the header banner.
-   * Connects to: React Router navigate().
-   * Database table affected: None.
-   *
-   * @param {string} role - Target view ('chr' or 'bidder').
+  Switches the active prototype view between CHR Personnel and Bidder modules.
+  Used by: Prototype switcher buttons in the header banner.
+  Connects to: React Router navigate().
+  Database table affected: None.
+  
+  *@param {string} role - Target view ('chr' or 'bidder').
    */
   const switchPrototypeView = (role) => {
     if (role === 'chr') {

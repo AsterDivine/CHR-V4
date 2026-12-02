@@ -3,9 +3,9 @@ import { useParams, Link } from 'react-router-dom';
 import { loadProcurementDetails, updateProcurementStatus, selectWinningBid } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * @param {number|null} val - Numeric value to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *@param {number|null} val - Numeric value to format.
+ *@returns {string} Formatted currency string.
  */
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -16,9 +16,9 @@ function formatCurrency(val) {
 }
 
 /**
- * Maps procurement status strings to clean CSS badge classes.
- * @param {string} status - Procurement status string.
- * @returns {string} CSS class name.
+ *Maps procurement status strings to clean CSS badge classes.
+ *@param {string} status - Procurement status string.
+ *@returns {string} CSS class name.
  */
 function getStatusBadgeClass(status) {
   switch (status) {
@@ -84,8 +84,8 @@ export default function ProcurementDetails() {
   }, [id]);
 
   /**
-   * Submits a status/stage transition with remarks to the PHP backend.
-   * @param {React.FormEvent} e
+  Submits a status/stage transition with remarks to the PHP backend.
+  *@param {React.FormEvent} e
    */
   const handleStageTransitionSubmit = async (e) => {
     e.preventDefault();
@@ -112,12 +112,12 @@ export default function ProcurementDetails() {
   };
 
   /**
-   * Selects a bidder quotation as the winning bid.
-   * Transparently triggers award status, records awarded amount,
-   * calculates savings (ABC - Awarded), and logs the event in transaction_history.
-   * @param {number} bidId - Primary key ID of the bid to award.
-   * @param {string} bidderName - Company name of winning bidder.
-   * @param {number} bidAmount - Price quotation amount.
+  Selects a bidder quotation as the winning bid.
+  Transparently triggers award status, records awarded amount,
+  calculates savings (ABC - Awarded), and logs the event in transaction_history.
+  *@param {number} bidId - Primary key ID of the bid to award.
+  *@param {string} bidderName - Company name of winning bidder.
+  *@param {number} bidAmount - Price quotation amount.
    */
   const handleAwardBid = async (bidId, bidderName, bidAmount) => {
     const confirmAward = window.confirm(

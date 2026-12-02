@@ -10,10 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 /**
- * Marks a bid as selected, sets awarded financials, and logs the award event.
- * @param mysqli $conn Active MySQLi database connection.
- * @param array  $data Input payload containing bid_id and optional remarks.
- * @return array Updated financial metrics (abc, awarded_amount, savings).
+ *Marks a bid as selected, sets awarded financials, and logs the award event.
+ *@param mysqli $conn Active MySQLi database connection.
+ *@param array  $data Input payload containing bid_id and optional remarks.
+ *@return array Updated financial metrics (abc, awarded_amount, savings).
  */
 
 function selectWinningBid($conn, $data) {

@@ -1,9 +1,9 @@
 import React from 'react';
 
 /**
- * Loading Component
- * Displays a clean government-styled spinner and status message
- * while asynchronous API requests are pending.
+Loading Component
+Displays a clean government-styled spinner and status message
+while asynchronous API requests are pending.
  */
 export default function Loading({ message = 'Loading data from CHR server...' }) {
   return (

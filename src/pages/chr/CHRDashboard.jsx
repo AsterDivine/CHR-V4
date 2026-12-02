@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { loadDashboardSummary } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * @param {number|null} val - Amount to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *@param {number|null} val - Amount to format.
+ *@returns {string} Formatted currency string.
  */
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '₱ 0.00';
@@ -16,10 +16,10 @@ function formatCurrency(val) {
 }
 
 /**
- * Maps procurement status strings to clean CSS badge classes.
+ *Maps procurement status strings to clean CSS badge classes.
 
- * @param {string} status - Procurement status string.
- * @returns {string} CSS class name for styling.
+ *@param {string} status - Procurement status string.
+ *@returns {string} CSS class name for styling.
  */
 function getStatusBadgeClass(status) {
   switch (status) {
@@ -42,10 +42,10 @@ function getStatusBadgeClass(status) {
 }
 
 /**
- * CHRDashboard Component
- * Executive dashboard for CHR Personnel. Displays high-level procurement metrics,
- * budget savings summary, recent procurements, and real-time transaction activity.
- * Includes an automatic 8-second refresh interval to demonstrate real-time updates.
+CHRDashboard Component
+Executive dashboard for CHR Personnel. Displays high-level procurement metrics,
+budget savings summary, recent procurements, and real-time transaction activity.
+Includes an automatic 8-second refresh interval to demonstrate real-time updates.
  */
 export default function CHRDashboard() {
   const [dashboardData, setDashboardData] = useState(null);

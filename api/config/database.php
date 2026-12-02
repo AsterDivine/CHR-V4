@@ -7,7 +7,7 @@ $database = 'chr_procurement';
 
 /**
 
- * @return mysqli Active MySQLi connection object.
+*@return mysqli Active MySQLi connection object.
  */
 
 
@@ -52,7 +52,7 @@ function getDbConnection() {
 
 /**
 
- * @return mysqli Active MySQLi connection object.
+*@return mysqli Active MySQLi connection object.
  */
 function connectDatabase() {
     return getDbConnection();

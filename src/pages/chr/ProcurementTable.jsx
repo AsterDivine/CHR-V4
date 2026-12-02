@@ -3,14 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../services/api.js';
 
 /**
- * Currency Formatting Function
- * Formats a numeric amount into Philippine Peso currency using Intl.NumberFormat
- * (example output: ₱30,000.00).
- * Data source used: Numeric decimal values (`abc`, `awarded_amount`, `savings`)
- * returned from the MySQL `procurements` table via PHP JSON.
- *
- * @param {number|string|null} amount - Monetary value from MySQL.
- * @returns {string} Formatted Philippine Peso string or em-dash when null.
+ *Currency Formatting Function
+ *Formats a numeric amount into Peso thorugh Intl.NumberFormat
+ *@param {number|string|null} amount - Monetary value from MySQL.
+ *@returns {string} Formatted Philippine Peso string or em-dash when null.
  */
 function formatPhilippinePeso(amount) {
   if (amount === null || amount === undefined || amount === '' || isNaN(Number(amount))) {
@@ -26,12 +22,10 @@ function formatPhilippinePeso(amount) {
 }
 
 /**
- * Formats a MySQL DATETIME or DATE string for table display.
- * Data source used: `deadline` and `updated_at` columns from MySQL `procurements`.
- *
- * @param {string|null} dateValue - Raw SQL date or datetime string.
- * @param {boolean} includeTime   - Whether to include HH:MM timestamp.
- * @returns {string} Clean readable date string.
+ *Formats a MySQL DATETIME or DATE string for table display.
+ *@param {string|null} dateValue - Raw SQL date or datetime string.
+ *@param {boolean} includeTime   - Whether to include HH:MM timestamp.
+ *@returns {string} Clean readable date string.
  */
 function formatDateValue(dateValue, includeTime = false) {
   if (!dateValue) return '—';
@@ -52,11 +46,9 @@ function formatDateValue(dateValue, includeTime = false) {
 }
 
 /**
- * Maps a MySQL procurement status value to its CSS badge class.
- * Data source used: `status` column from MySQL `procurements`.
- *
- * @param {string} status - Current procurement status string.
- * @returns {string} Plain CSS badge class name.
+ *Maps a MySQL procurement status value to its CSS badge class.
+ *@param {string} status - Current procurement status string.
+ *@returns {string} Plain CSS badge class name.
  */
 function getStatusBadgeClass(status) {
   switch (status) {
@@ -76,14 +68,11 @@ function getStatusBadgeClass(status) {
 }
 
 /**
- * Search Function (Client-Side in React)
- * Searches the loaded procurement records by Reference Number or Procurement Title.
- * Data source used: Operates on the React `procurements` array previously loaded
- * from the MySQL `procurements` table via fetch().
- *
- * @param {Array<object>} records - Array of procurement records from MySQL.
- * @param {string} query          - User search text.
- * @returns {Array<object>} Records matching the reference number or title keyword.
+ *Search function for clientside filtering of procurement records by reference number or title.
+ *Searches the loaded procurement records by Reference Number or Procurement Title.
+ *@param {Array<object>} records - Array of procurement records from MySQL.
+ *@param {string} query          - User search text.
+ *@returns {Array<object>} Records matching the reference number or title keyword.
  */
 function searchProcurements(records, query) {
   const trimmed = query.trim().toLowerCase();
@@ -99,15 +88,12 @@ function searchProcurements(records, query) {
 }
 
 /**
- * Filter Function (Client-Side in React)
- * Filters procurement records by selected procurement status.
- * Data source used: Operates on the React `procurements` array previously loaded
- * from the MySQL `procurements` table via fetch().
- *
- * @param {Array<object>} records - Array of procurement records from MySQL.
- * @param {string} status         - Selected status ('Open', 'For Evaluation', 'Awarded', 'In Progress', 'Completed', or '').
- * @returns {Array<object>} Filtered procurement records.
- */
+ *Filter function for clientside filtering of procurement records by status.
+ *Filters procurement records by selected procurement status.
+ *@param {Array<object>} records - Array of procurement records from MySQL.
+ *@param {string} status         - Selected status ('Open', 'For Evaluation', 'Awarded', 'In Progress', 'Completed', or '').
+ *@returns {Array<object>} Filtered procurement records.
+*/
 function filterProcurementsByStatus(records, status) {
   if (!status) {
     return records;
@@ -116,13 +102,13 @@ function filterProcurementsByStatus(records, status) {
 }
 
 /**
- * ProcurementTable Component (Procurement Records Page)
- * Displays the live centralized table of all CHR-CAR procurement records stored in MySQL.
- * Used by: App.jsx at route /chr/procurements.
- * Connects to: GET /api/procurements/get_procurements.php
- * Database table affected: Reads from MySQL table `procurements`.
- *
- * @returns {JSX.Element} Semantic Procurement Records page.
+ProcurementTable Component (Procurement Records Page)
+Displays the live centralized table of all CHR-CAR procurement records stored in MySQL.
+Used by: App.jsx at route /chr/procurements.
+Connects to: GET /api/procurements/get_procurements.php
+Database table affected: Reads from MySQL table `procurements`.
+
+*@returns {JSX.Element} Semantic Procurement Records page.
  */
 export default function ProcurementTable() {
   const location = useLocation();
@@ -137,9 +123,9 @@ export default function ProcurementTable() {
   const [error, setError] = useState(null);
 
   /**
-   * Captures confirmation feedback passed via React Router redirect state
-   * after creating or updating a procurement record.
-   * Data source used: React Router location state from ProcurementForm.jsx.
+  Captures confirmation feedback passed via React Router redirect state
+  after creating or updating a procurement record.
+  Data source used: React Router location state from ProcurementForm.jsx.
    */
   useEffect(() => {
     if (location.state && location.state.successMessage) {
@@ -148,13 +134,7 @@ export default function ProcurementTable() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  /**
-   * Fetch / Load Function
-   * Retrieves all procurement records from MySQL via browser fetch() to the PHP endpoint.
-   * Data source used: PHP endpoint GET /api/procurements/get_procurements.php,
-   * which executes a SELECT query on the centralized MySQL `procurements` table
-   * sorted newest records first.
-   */
+  //Retrieves all procurement records from MySQL through browser fetch() to the PHP endpoint, sorted newest records first.
   const fetchProcurementRecords = async () => {
     setLoading(true);
     setError(null);

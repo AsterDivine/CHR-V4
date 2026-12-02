@@ -3,13 +3,13 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { loadProcurements, loadProcurementDetails, submitBidQuotation } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * Used by: BidderQuotationForm to display ABC and bid preview.
- * Connects to: Local formatting utility.
- * Database table affected: None.
- *
- * @param {number|null} val - Amount to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *Used by: BidderQuotationForm to display ABC and bid preview.
+ *Connects to: Local formatting utility.
+ *Database table affected: None.
+
+ *@param {number|null} val - Amount to format.
+ *@returns {string} Formatted currency string.
  */
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '₱ 0.00';
@@ -20,14 +20,14 @@ function formatCurrency(val) {
 }
 
 /**
- * BidderQuotationForm Component
- * Official supplier price quotation submission form for open CHR-CAR procurement notices.
- * Allows suppliers to submit bids without requiring account registration or login.
- * Captures company name, contact person, contact number, email, and proposed quotation amount.
- * Submits directly to the centralized MySQL bids table.
- * Used by: App.jsx at route /bidder/submit-bid.
- * Connects to: /api/procurements/create_bid.php
- * Database tables affected: Writes to 'bids' and 'transaction_history'.
+BidderQuotationForm Component
+Official supplier price quotation submission form for open CHR-CAR procurement notices.
+Allows suppliers to submit bids without requiring account registration or login.
+Captures company name, contact person, contact number, email, and proposed quotation amount.
+Submits directly to the centralized MySQL bids table.
+Used by: App.jsx at route /bidder/submit-bid.
+Connects to: /api/procurements/create_bid.php
+Database tables affected: Writes to 'bids' and 'transaction_history'.
  */
 export default function BidderQuotationForm() {
   const [searchParams] = useSearchParams();
@@ -54,9 +54,9 @@ export default function BidderQuotationForm() {
   const [successMessage, setSuccessMessage] = useState('');
 
   /**
-   * Loads open procurement opportunities to populate the project selection dropdown.
-   * Connects to: /api/procurements/get_procurements.php
-   * Database table affected: Reads from procurements.
+  Loads open procurement opportunities to populate the project selection dropdown.
+  Connects to: /api/procurements/get_procurements.php
+  Database table affected: Reads from procurements.
    */
   useEffect(() => {
     loadProcurements('Open')
@@ -75,9 +75,9 @@ export default function BidderQuotationForm() {
   }, [preselectedProcId]);
 
   /**
-   * Loads details and specifications for the currently selected procurement project.
-   * Connects to: /api/procurements/get_procurement.php?id=X
-   * Database table affected: Reads from procurements and procurement_items.
+  Loads details and specifications for the currently selected procurement project.
+  Connects to: /api/procurements/get_procurement.php?id=X
+  Database table affected: Reads from procurements and procurement_items.
    */
   useEffect(() => {
     if (selectedProcurementId) {
@@ -88,12 +88,12 @@ export default function BidderQuotationForm() {
   }, [selectedProcurementId]);
 
   /**
-   * Handles changes for all input fields in the quotation form.
-   * Used by: Text and number inputs.
-   * Connects to: Local formData state.
-   * Database table affected: None.
-   *
-   * @param {React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>} e
+  Handles changes for all input fields in the quotation form.
+  Used by: Text and number inputs.
+  Connects to: Local formData state.
+  Database table affected: None.
+  
+  *@param {React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>} e
    */
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -101,11 +101,11 @@ export default function BidderQuotationForm() {
   };
 
   /**
-   * Submits the supplier quotation to the PHP backend.
-   * Connects to: /api/procurements/create_bid.php
-   * Database tables affected: Writes to 'bids' and 'transaction_history'.
-   *
-   * @param {React.FormEvent} e
+  Submits the supplier quotation to the PHP backend.
+  Connects to: /api/procurements/create_bid.php
+  Database tables affected: Writes to 'bids' and 'transaction_history'.
+  
+  *@param {React.FormEvent} e
    */
   const handleSubmit = async (e) => {
     e.preventDefault();

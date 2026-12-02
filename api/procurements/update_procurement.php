@@ -1,8 +1,8 @@
 <?php
 /**
- * Connection Flow:
- * React Edit Form (ProcurementForm.jsx) -> POST JSON -> update_procurement.php
- * -> MySQLi prepared statements -> `procurements` & `transaction_history` tables.
+Connection Flow:
+React Edit Form (ProcurementForm.jsx) -> POST JSON -> update_procurement.php
+-> MySQLi prepared statements -> `procurements` & `transaction_history` tables.
  */
 
 require_once __DIR__ . '/../config/cors.php';
@@ -15,8 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 /**
- * @param array $data Raw json or post form data from React.
- * @return array Validated procurement update fields.
+ *@param array $data Raw json or post form data from React.
+ *@return array Validated procurement update fields.
  */
 
 function validateUpdateProcurementInput($data) {
@@ -63,9 +63,9 @@ function validateUpdateProcurementInput($data) {
 }
 
 /**
- * @param array $existing Current procurement row loaded from MySQL.
- * @param array $updated  Validated new values submitted from React.
- * @return array{old_value: string, new_value: string, remarks: string}
+ *@param array $existing Current procurement row loaded from MySQL.
+ *@param array $updated  Validated new values submitted from React.
+ *@return array{old_value: string, new_value: string, remarks: string}
  */
 
 function buildUpdateAuditSummary($existing, $updated) {
@@ -120,10 +120,10 @@ function buildUpdateAuditSummary($existing, $updated) {
 }
 
 /**
- * Updates allowed fields of an existing procurement record in MySQL myprocurements
- * @param mysqli $conn Active MySQLi database connection from getDbConnection().
- * @param array  $data Validated update fields from validateUpdateProcurementInput().
- * @return array Reloaded procurement record directly from MySQL.
+ *Updates allowed fields of an existing procurement record in MySQL myprocurements
+ *@param mysqli $conn Active MySQLi database connection from getDbConnection().
+ *@param array  $data Validated update fields from validateUpdateProcurementInput().
+ *@return array Reloaded procurement record directly from MySQL.
  */
 function updateProcurementRecord($conn, $data) {
     $id = $data['id'];

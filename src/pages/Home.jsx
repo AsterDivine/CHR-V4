@@ -2,15 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 /**
- * Home / Prototype Navigation Component
- * Landing screen for the 50% working-system capstone prototype.
- *
- * SCOPE & ACCESS CONTROL NOTICE:
- * "Prototype only — authentication and final access control will be implemented in a later development stage."
- *
- * Used by: App.jsx as the root route (/).
- * Connects to: Client-side navigation to CHR Personnel and Bidder modules.
- * Database table affected: None.
+Home
+Used by App.jsx as the root route (/).
  */
 export default function Home() {
   return (

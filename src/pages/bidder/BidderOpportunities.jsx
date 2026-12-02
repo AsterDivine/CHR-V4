@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { loadProcurements } from '../../services/api.js';
 
 /**
- * Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
- * Used by: BidderOpportunities component to display Approved Budget for Contract (ABC).
- * Connects to: Local formatting utility.
- * Database table affected: None.
- *
- * @param {number|null} val - Numeric value to format.
- * @returns {string} Formatted currency string.
+ *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
+ *Used by: BidderOpportunities component to display Approved Budget for Contract (ABC).
+ *Connects to: Local formatting utility.
+ *Database table affected: None.
+
+ *@param {number|null} val - Numeric value to format.
+ *@returns {string} Formatted currency string.
  */
 function formatCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '—';
@@ -20,13 +20,13 @@ function formatCurrency(val) {
 }
 
 /**
- * Calculates remaining days until deadline.
- * Used by: BidderOpportunities component to give prospective suppliers clear deadline notices.
- * Connects to: Local date calculation helper.
- * Database table affected: None.
- *
- * @param {string} deadlineStr - MySQL DATETIME string.
- * @returns {string} Human-readable deadline countdown or expiration notice.
+ *Calculates remaining days until deadline.
+ *Used by: BidderOpportunities component to give prospective suppliers clear deadline notices.
+ *Connects to: Local date calculation helper.
+ *Database table affected: None.
+
+ *@param {string} deadlineStr - MySQL DATETIME string.
+ *@returns {string} Human-readable deadline countdown or expiration notice.
  */
 function getDeadlineStatus(deadlineStr) {
   if (!deadlineStr) return 'No deadline set';
@@ -45,13 +45,13 @@ function getDeadlineStatus(deadlineStr) {
 }
 
 /**
- * BidderOpportunities Component
- * Public procurement opportunities catalog for prospective suppliers and bidders.
- * Displays active RFQs and bidding notices posted by CHR-CAR.
- * Bidders can browse technical specifications and click "Submit Quotation" to enter their price bid.
- * Used by: App.jsx at route /bidder/opportunities.
- * Connects to: /api/procurements/get_procurements.php?status=Published%20/%20Open
- * Database table affected: Reads from 'procurements' table.
+BidderOpportunities Component
+Public procurement opportunities catalog for prospective suppliers and bidders.
+Displays active RFQs and bidding notices posted by CHR-CAR.
+Bidders can browse technical specifications and click "Submit Quotation" to enter their price bid.
+Used by: App.jsx at route /bidder/opportunities.
+Connects to: /api/procurements/get_procurements.php?status=Published%20/%20Open
+Database table affected: Reads from 'procurements' table.
  */
 export default function BidderOpportunities() {
   const [opportunities, setOpportunities] = useState([]);
@@ -60,9 +60,9 @@ export default function BidderOpportunities() {
   const [searchKeyword, setSearchKeyword] = useState('');
 
   /**
-   * Fetches published and open procurement notices from the PHP backend.
-   * Connects to: /api/procurements/get_procurements.php
-   * Database table affected: Reads from procurements.
+  Fetches published and open procurement notices from the PHP backend.
+  Connects to: /api/procurements/get_procurements.php
+  Database table affected: Reads from procurements.
    */
   const fetchOpenOpportunities = async () => {
     setLoading(true);
@@ -83,12 +83,12 @@ export default function BidderOpportunities() {
   }, []);
 
   /**
-   * Filters the open opportunities list client-side by title or reference number.
-   * Used by: Render method.
-   * Connects to: Local searchKeyword state.
-   * Database table affected: None.
-   *
-   * @returns {Array} Filtered opportunities.
+  Filters the open opportunities list client-side by title or reference number.
+  Used by: Render method.
+  Connects to: Local searchKeyword state.
+  Database table affected: None.
+  
+  *@returns {Array} Filtered opportunities.
    */
   const getFilteredList = () => {
     if (!searchKeyword.trim()) return opportunities;

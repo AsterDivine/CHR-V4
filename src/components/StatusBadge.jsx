@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * StatusBadge Component
- * Reusable visual indicator for opportunity, bid, workflow, payment, and audit log statuses.
+StatusBadge Component
+Reusable visual indicator for opportunity, bid, workflow, payment, and audit log statuses.
  */
 export default function StatusBadge({ status }) {
   if (!status && status !== 0) return null;

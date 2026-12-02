@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 /**
- * @param mysqli $conn Active MySQLi database connection.
- * @param array  $data Input payload.
- * @return int Primary key ID of the newly inserted bid record.
+ *@param mysqli $conn Active MySQLi database connection.
+ *@param array  $data Input payload.
+ *@return int Primary key ID of the newly inserted bid record.
  */
 function createBidQuotation($conn, $data) {
     $procurementId = filter_var($data['procurement_id'] ?? null, FILTER_VALIDATE_INT);

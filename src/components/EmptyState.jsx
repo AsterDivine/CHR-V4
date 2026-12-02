@@ -2,8 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 /**
- * EmptyState Component
- * Clean government-styled placeholder when tables or lists have zero records.
+EmptyState Component
+Clean government-styled placeholder when tables or lists have zero records.
  */
 export default function EmptyState({
   title = 'No Records Found',

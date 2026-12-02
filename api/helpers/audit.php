@@ -2,15 +2,15 @@
 
 
 /**
- * Inserts a transaction history entry into MySQL.
- *
- * @param mysqli      $conn          Active MySQLi database connection
- * @param int         $procurementId Affected procurement project ID
- * @param string      $action        Action identifier (e.g., 'STATUS_CHANGE', 'BID_SUBMITTED')
- * @param string|null $oldValue      Previous value or status
- * @param string|null $newValue      New value or status
- * @param string|null $remarks       Descriptive narrative
- * @return void
+ *Inserts a transaction history entry into MySQL.
+
+ *@param mysqli      $conn          Active MySQLi database connection
+ *@param int         $procurementId Affected procurement project ID
+ *@param string      $action        Action identifier (e.g., 'STATUS_CHANGE', 'BID_SUBMITTED')
+ *@param string|null $oldValue      Previous value or status
+ *@param string|null $newValue      New value or status
+ *@param string|null $remarks       Descriptive narrative
+ *@return void
  */
 
 //Transactions dito

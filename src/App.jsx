@@ -16,8 +16,8 @@ import BidderQuotationForm from './pages/bidder/BidderQuotationForm.jsx';
 import BidderSubmittedQuotations from './pages/bidder/BidderSubmittedQuotations.jsx';
 
 /**
- * Main Application Root Component
- * @returns {JSX.Element} React routing tree.
+Main Application Root Component
+*@returns {JSX.Element} React routing tree.
  */
 export default function App() {
   return (

@@ -5,14 +5,14 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 /**
- * Loads a single procurement record by its primary key ID.
- * Used by: React component ProcurementDetails.jsx and ProcurementForm.jsx (Edit Mode).
- * Connects to: Endpoint /api/procurements/get_procurement.php?id=X
- * Database table affected: Reads from 'procurements'.
- *
- * @param mysqli $conn Active MySQLi database connection.
- * @param int    $id   Procurement primary key ID.
- * @return array|null Procurement record or null if not found.
+ *Loads a single procurement record by its primary key ID.
+ *Used by: React component ProcurementDetails.jsx and ProcurementForm.jsx (Edit Mode).
+ *Connects to: Endpoint /api/procurements/get_procurement.php?id=X
+ *Database table affected: Reads from 'procurements'.
+
+ *@param mysqli $conn Active MySQLi database connection.
+ *@param int    $id   Procurement primary key ID.
+ *@return array|null Procurement record or null if not found.
  */
 function fetchProcurementById($conn, $id) {
     $stmt = $conn->prepare('
@@ -47,11 +47,10 @@ function fetchProcurementById($conn, $id) {
 }
 
 /**
- * Loads all supplier bids submitted for a procurement.
- *
- * @param mysqli $conn          Active MySQLi database connection.
- * @param int    $procurementId Procurement primary key ID.
- * @return array Array of bids submitted by suppliers.
+ *Loads all supplier bids submitted for a procurement.
+ *@param mysqli $conn          Active MySQLi database connection.
+ *@param int    $procurementId Procurement primary key ID.
+ *@return array Array of bids submitted by suppliers.
  */
 function fetchProcurementBids($conn, $procurementId) {
     $stmt = $conn->prepare('
@@ -91,11 +90,11 @@ function fetchProcurementBids($conn, $procurementId) {
 }
 
 /**
- * Loads the chronological transaction and status history for a procurement.
+ *Loads the chronological transaction and status history for a procurement.
 
- * @param mysqli $conn          Active MySQLi database connection.
- * @param int    $procurementId Procurement primary key ID.
- * @return array Array of audit history entries.
+ *@param mysqli $conn          Active MySQLi database connection.
+ *@param int    $procurementId Procurement primary key ID.
+ *@return array Array of audit history entries.
  */
 
 function fetchProcurementHistory($conn, $procurementId) {
