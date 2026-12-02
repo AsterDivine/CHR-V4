@@ -189,7 +189,7 @@ function validateGeminiModelName($model) {
  */
 function getGeminiConfig() {
     $apiKey = readServerEnvVar('GEMINI_API_KEY', '');
-    $rawModel = readServerEnvVar('GEMINI_MODEL', 'gemini-4-hydrogen');
+    $rawModel = readServerEnvVar('GEMINI_MODEL', 'gemini-3.5-flash-lite');
     $modelCheck = validateGeminiModelName($rawModel);
 
     $model = $modelCheck['model'];

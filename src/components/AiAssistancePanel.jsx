@@ -229,13 +229,7 @@ export default function AiAssistancePanel({
 
       <div className="gov-card-body">
         {/* Privacy, Synthetic Data & Non-Authoritative Scope Notice */}
-        <div className="ai-review-privacy-note" role="note">
-          <strong>Data Minimization &amp; Prototype Notice:</strong> This local demonstration uses
-          synthetic procurement records only &mdash; do not process confidential CHR data. Before
-          contacting Google Gemini, the PHP server strips personal names, TINs, employee numbers,
-          addresses, bank details, signatures, and attachments. AI analysis never modifies database
-          records, approves awards, or determines tax liability.
-        </div>
+       
 
         {/* Context Changed Reminder (when user switches document type after analyzing) */}
         {contextChangedSinceRun && !loading && (
