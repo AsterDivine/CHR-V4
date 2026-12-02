@@ -7,6 +7,8 @@ import {
 } from '../../services/api.js';
 import DocumentDetailsForm from '../../components/DocumentDetailsForm.jsx';
 import DocumentExportPreview from '../../components/DocumentExportPreview.jsx';
+import ProcurementValidation from '../../components/ProcurementValidation.jsx';
+import AiAssistancePanel from '../../components/AiAssistancePanel.jsx';
 import {
   EXPORT_DOCUMENT_TYPES,
   getDocumentTypeById,
@@ -136,11 +138,18 @@ export default function ExportProcurement() {
     loadingDraft: false,
   });
 
+  // Incremented when a BURS/DV draft is saved so Automated Validation immediately re-checks MySQL
+  const [validationRefreshKey, setValidationRefreshKey] = useState(0);
+
   // Monotonic request counter to ignore stale/out-of-order responses when switching selections quickly
   const latestDetailRequestRef = useRef(0);
 
   const handleDraftSync = useCallback((snapshot) => {
     setDraftSync(snapshot);
+  }, []);
+
+  const handleDraftSaved = useCallback(() => {
+    setValidationRefreshKey((prev) => prev + 1);
   }, []);
 
   /**
@@ -916,6 +925,28 @@ export default function ExportProcurement() {
             </div>
           )}
 
+          {/* Automated Procurement Validation (Deterministic Rule-Based Checks — Not Artificial Intelligence) */}
+          {!loadingDetails && selectedDetails && (
+            <ProcurementValidation
+              procurementId={selectedDetails.id}
+              documentContext={isExcelSelected ? selectedDocumentType : 'general'}
+              refreshKey={validationRefreshKey}
+              headingId="export-automated-validation-heading"
+              sectionTitle="Automated Procurement Validation"
+            />
+          )}
+
+          {/* AI Assistance (On-Demand Google Gemini Advisory Review — Never Auto-Runs) */}
+          {!loadingDetails && selectedDetails && (
+            <AiAssistancePanel
+              procurementId={selectedDetails.id}
+              referenceNo={selectedRefNo}
+              documentContext={isExcelSelected ? selectedDocumentType : 'general'}
+              headingId="export-ai-assistance-heading"
+              sectionTitle="AI Assistance"
+            />
+          )}
+
           {/* Preview Document Information Section (Shows Exact Values Scheduled for Excel Export) */}
           {!loadingDetails && selectedDetails && isExcelSelected && (
             <DocumentExportPreview
@@ -932,6 +963,7 @@ export default function ExportProcurement() {
             <DocumentDetailsForm
               procurement={selectedDetails}
               selectedDocumentType={selectedDocumentType}
+              onDraftSaved={handleDraftSaved}
               onFormStateChange={handleDraftSync}
             />
           )}

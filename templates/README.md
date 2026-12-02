@@ -1,18 +1,27 @@
 # Protected Master Excel Template Directory
 
-Place the official, unmodified CHR master Excel workbook here before running Excel exports:
+The authoritative CHR master Excel workbook is stored here for local development:
 
 ```
 templates/BURs_and_DV.xlsx
 ```
 
-*(The generator also checks `templates/BURs and DV.xlsx` as an automatic fallback if you keep spaces in the filename.)*
+## Storing the Master Workbook Outside the Public Webroot (Recommended)
+To prevent direct HTTP access on any web server (including `php -S localhost:8000` or Apache), move `BURs_and_DV.xlsx` to a private directory outside the project root and configure `CHR_EXCEL_TEMPLATE_PATH` in your server environment or local `.env`:
 
-## Important Rules
-1. **Never overwrite this master file**: `api/documents/export_documents.php` loads this file in read-only mode into memory via PhpSpreadsheet, populates a fresh copy, and streams the copy to the browser.
-2. **Inspect the workbook after placing it**:
+```bash
+CHR_EXCEL_TEMPLATE_PATH=/absolute/path/outside/webroot/BURs_and_DV.xlsx
+```
+
+`api/documents/template_mapping.php` resolves the master workbook in this priority order:
+1. `CHR_EXCEL_TEMPLATE_PATH` environment variable / `.env` entry (validated `.xlsx` file).
+2. Sibling private directory outside project root (`../chr_private_templates/BURs_and_DV.xlsx`), if present.
+3. Protected project `/templates/BURs_and_DV.xlsx` (guarded by `.htaccess` `Require all denied`).
+
+## Verification Commands
+1. **Never overwrite this master file**: `api/documents/export_documents.php` loads it read-only into PhpSpreadsheet, populates a fresh copy, and streams the copy to the browser.
+2. **Audit cell mappings & merged anchors locally**:
    ```bash
    php api/documents/inspect_template.php
    ```
-   This prints all worksheet names, merged cell ranges, formula cells, number formats, print areas, page setup, comments, and metadata so you can confirm every cell coordinate in `api/documents/template_mapping.php`.
-3. **Never serve this folder directly**: Keep this folder outside public web access (protected by `.htaccess` on Apache and never referenced by frontend URLs).
+   Verifies every worksheet, merged-cell anchor, original formula (`BURs!M43`, `DV!AB27`, `DV!R37`, `DV!Z38`, `DV!Z39`, `DV!AC39`), and prefilled sample cell against `api/documents/template_mapping.php`.

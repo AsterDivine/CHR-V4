@@ -5,37 +5,54 @@
  * File: api/config/gemini.php
  * =============================================================================
  *
- * Plain PHP server-side helper for calling the Google Gemini REST API.
- * - Reads GEMINI_API_KEY from server environment variables or local `.env`.
- * - Never exposes API keys to the React browser frontend.
- * - Uses native PHP cURL (no Composer or external frameworks required).
- * - Strictly scoped to read-only advisory review of procurement and financial records.
+ * PURPOSE:
+ * Server-side configuration loader for the Google Gemini API integration.
+ * Reads `GEMINI_API_KEY` and `GEMINI_MODEL` exclusively on the PHP server
+ * from environment variables (with an optional local `.env` fallback strictly
+ * confined to the project root for local `php -S localhost:8000` development).
+ *
+ * SECURITY BOUNDARIES:
+ * - Never exposes `GEMINI_API_KEY` to React, Vite, HTML, JavaScript, or API responses.
+ * - Validates `GEMINI_MODEL` against a strict allowlist pattern and rejects
+ *   deprecated models so malformed values cannot alter the HTTPS endpoint path.
+ * - Enforces HTTPS endpoint confinement to `generativelanguage.googleapis.com`.
+ *
+ * Used by: api/helpers/gemini_client.php and api/procurements/ai_review.php
+ * Database tables affected: None (configuration only).
  */
 
 /**
- * Loads key=value pairs from the project root `.env` file if present,
- * without overwriting environment variables already set by the OS/shell.
+ * Loads key=value pairs from the project root `.env` file into PHP environment
+ * ONLY when those variables are not already set in the host OS environment.
+ * Uses strict `realpath()` confinement inside the project root directory.
  *
- * Used by: getGeminiApiKey() and getGeminiModelName().
- * Database table affected: None.
- *
- * @return array Associative array of environment values from `.env`.
+ * @return void
  */
-function loadLocalEnvVariables() {
-    static $cachedEnv = null;
-    if ($cachedEnv !== null) {
-        return $cachedEnv;
+function loadLocalProjectEnvIfPresent() {
+    static $loaded = false;
+    if ($loaded) {
+        return;
+    }
+    $loaded = true;
+
+    $projectRoot = realpath(__DIR__ . '/../../');
+    if ($projectRoot === false) {
+        return;
     }
 
-    $cachedEnv = [];
-    $envPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env';
-    if (!is_readable($envPath)) {
-        return $cachedEnv;
+    $envPath = $projectRoot . DIRECTORY_SEPARATOR . '.env';
+    if (!is_file($envPath) || !is_readable($envPath)) {
+        return;
     }
 
-    $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    $realEnvPath = realpath($envPath);
+    if ($realEnvPath === false || strpos($realEnvPath, $projectRoot . DIRECTORY_SEPARATOR) !== 0) {
+        return;
+    }
+
+    $lines = @file($realEnvPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     if (!is_array($lines)) {
-        return $cachedEnv;
+        return;
     }
 
     foreach ($lines as $line) {
@@ -47,201 +64,150 @@ function loadLocalEnvVariables() {
         if ($eqPos === false) {
             continue;
         }
+
         $key = trim(substr($trimmed, 0, $eqPos));
         $val = trim(substr($trimmed, $eqPos + 1));
-        // Strip optional surrounding quotes
+
+        // Only allow simple uppercase environment variable keys
+        if (!preg_match('/^[A-Z0-9_]+$/', $key)) {
+            continue;
+        }
+
+        // Strip matching surrounding single or double quotes if present
         if (
-            (strlen($val) >= 2) &&
-            (($val[0] === '"' && substr($val, -1) === '"') || ($val[0] === "'" && substr($val, -1) === "'"))
+            strlen($val) >= 2 &&
+            (($val[0] === '"' && substr($val, -1) === '"') ||
+             ($val[0] === "'" && substr($val, -1) === "'"))
         ) {
             $val = substr($val, 1, -1);
         }
-        $cachedEnv[$key] = $val;
-    }
 
-    return $cachedEnv;
+        // Never overwrite an environment variable already provided by the OS/shell
+        $existing = getenv($key);
+        if ($existing === false || trim((string)$existing) === '') {
+            $_ENV[$key] = $val;
+            $_SERVER[$key] = $val;
+            @putenv($key . '=' . $val);
+        }
+    }
 }
 
 /**
- * Retrieves an environment variable from PHP's runtime environment or local `.env`.
+ * Safely reads a single server-side environment variable.
  *
- * @param string $key     Environment variable name.
- * @param string $default Fallback value if not defined.
- * @return string
+ * @param string $name    Environment variable name.
+ * @param string $default Default value if unset or blank.
+ * @return string Trimmed value.
  */
-function getServerEnvValue($key, $default = '') {
-    $runtimeVal = getenv($key);
-    if ($runtimeVal !== false && trim((string)$runtimeVal) !== '') {
-        return trim((string)$runtimeVal);
+function readServerEnvVar($name, $default = '') {
+    loadLocalProjectEnvIfPresent();
+
+    $value = getenv($name);
+    if ($value === false || trim((string)$value) === '') {
+        if (isset($_ENV[$name]) && trim((string)$_ENV[$name]) !== '') {
+            $value = $_ENV[$name];
+        } elseif (isset($_SERVER[$name]) && trim((string)$_SERVER[$name]) !== '') {
+            $value = $_SERVER[$name];
+        } else {
+            return $default;
+        }
     }
-    if (isset($_ENV[$key]) && trim((string)$_ENV[$key]) !== '') {
-        return trim((string)$_ENV[$key]);
-    }
-    $localEnv = loadLocalEnvVariables();
-    if (isset($localEnv[$key]) && trim((string)$localEnv[$key]) !== '') {
-        return trim((string)$localEnv[$key]);
-    }
-    return $default;
+
+    return trim((string)$value);
 }
 
 /**
- * Returns the server-side Gemini API key.
+ * Returns the list of deprecated Gemini models that must never be used.
  *
- * @return string
+ * @return array<int, string>
  */
-function getGeminiApiKey() {
-    return getServerEnvValue('GEMINI_API_KEY', '');
-}
-
-/**
- * Returns the configured Gemini model name (defaults to `gemini-4-hydrogen`).
- *
- * @return string
- */
-function getGeminiModelName() {
-    return getServerEnvValue('GEMINI_MODEL', 'gemini-4-hydrogen');
-}
-
-/**
- * Sends a structured JSON generation request to the Google Gemini REST API
- * using PHP cURL and returns the decoded response array.
- *
- * Used by: api/ai/review_procurement.php
- * External service: https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
- * Database table affected: None (pure external API call).
- *
- * @param string $systemInstruction Advisory-only system prompt for Gemini.
- * @param string $userPrompt        Serialized procurement/financial dataset for review.
- * @param array  $responseSchema    JSON Schema defining the structured advisory output.
- * @return array{ok: bool, model: string, data: array|null, error: string|null, http_status: int}
- */
-function callGeminiStructuredReview($systemInstruction, $userPrompt, $responseSchema) {
-    $apiKey = getGeminiApiKey();
-    $model  = getGeminiModelName();
-
-    if ($apiKey === '') {
-        return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'GEMINI_API_KEY is not configured on the PHP server. Add GEMINI_API_KEY to your server environment or local .env file and restart php -S localhost:8000.',
-            'http_status' => 503,
-        ];
-    }
-
-    if (!function_exists('curl_init')) {
-        return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'The PHP cURL extension (php_curl) is not enabled in php.ini. Enable extension=curl to call the Gemini API.',
-            'http_status' => 500,
-        ];
-    }
-
-    $endpoint = sprintf(
-        'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-        rawurlencode($model),
-        rawurlencode($apiKey)
-    );
-
-    $requestBody = [
-        'systemInstruction' => [
-            'parts' => [
-                ['text' => $systemInstruction],
-            ],
-        ],
-        'contents' => [
-            [
-                'role'  => 'user',
-                'parts' => [
-                    ['text' => $userPrompt],
-                ],
-            ],
-        ],
-        'generationConfig' => [
-            'responseMimeType' => 'application/json',
-            'responseSchema'   => $responseSchema,
-        ],
+function getDeprecatedGeminiModels() {
+    return [
+        'gemini-1.5-flash',
+        'gemini-1.5-pro',
+        'gemini-pro',
+        'gemini-2.0-flash',
+        'gemini-2.0-pro',
+        'gemini-2.0-flash-thinking',
     ];
+}
 
-    $ch = curl_init($endpoint);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => [
-            'Content-Type: application/json',
-            'User-Agent: aistudio-build',
-        ],
-        CURLOPT_POSTFIELDS     => json_encode($requestBody, JSON_UNESCAPED_UNICODE),
-        CURLOPT_TIMEOUT        => 45,
-        CURLOPT_CONNECTTIMEOUT => 15,
-    ]);
+/**
+ * Validates a configured Gemini model slug so it contains only safe URL
+ * characters and is not a deprecated/unsupported model.
+ *
+ * @param string $model Raw model name from GEMINI_MODEL.
+ * @return array{valid: bool, model: string, error: string|null}
+ */
+function validateGeminiModelName($model) {
+    $clean = trim((string)$model);
+    if ($clean === '') {
+        $clean = 'gemini-4-hydrogen';
+    }
 
-    $rawResponse = curl_exec($ch);
-    $curlErr     = curl_error($ch);
-    $httpStatus  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($rawResponse === false || $curlErr !== '') {
+    if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}$/', $clean)) {
         return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'Unable to reach Gemini API from PHP server: ' . $curlErr,
-            'http_status' => 502,
+            'valid' => false,
+            'model' => '',
+            'error' => 'Configured GEMINI_MODEL contains invalid characters.',
         ];
     }
 
-    $decoded = json_decode($rawResponse, true);
-    if (!is_array($decoded)) {
+    if (in_array(strtolower($clean), getDeprecatedGeminiModels(), true)) {
         return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'Gemini API returned an invalid JSON response (HTTP ' . $httpStatus . ').',
-            'http_status' => 502,
-        ];
-    }
-
-    if ($httpStatus < 200 || $httpStatus >= 300) {
-        $apiMessage = $decoded['error']['message'] ?? ('Gemini API error (HTTP ' . $httpStatus . ').');
-        return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => $apiMessage,
-            'http_status' => $httpStatus,
-        ];
-    }
-
-    $textOutput = $decoded['candidates'][0]['content']['parts'][0]['text'] ?? '';
-    if (trim((string)$textOutput) === '') {
-        return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'Gemini API returned an empty advisory review response.',
-            'http_status' => 502,
-        ];
-    }
-
-    $parsedReview = json_decode($textOutput, true);
-    if (!is_array($parsedReview)) {
-        return [
-            'ok'          => false,
-            'model'       => $model,
-            'data'        => null,
-            'error'       => 'Could not parse structured JSON returned by Gemini API.',
-            'http_status' => 502,
+            'valid' => false,
+            'model' => $clean,
+            'error' => 'Configured GEMINI_MODEL ("' . $clean . '") is deprecated. Set GEMINI_MODEL to a supported model such as gemini-4-hydrogen or gemini-2.5-flash.',
         ];
     }
 
     return [
-        'ok'          => true,
-        'model'       => $model,
-        'data'        => $parsedReview,
-        'error'       => null,
-        'http_status' => 200,
+        'valid' => true,
+        'model' => $clean,
+        'error' => null,
+    ];
+}
+
+/**
+ * Returns the consolidated server-side Gemini API configuration.
+ * API key is kept strictly in memory on the PHP server and must never be
+ * echoed or serialized into HTTP responses.
+ *
+ * @return array{
+ *   api_key: string,
+ *   has_api_key: bool,
+ *   model: string,
+ *   model_valid: bool,
+ *   model_error: string|null,
+ *   endpoint_url: string,
+ *   connect_timeout_seconds: int,
+ *   request_timeout_seconds: int,
+ *   max_payload_bytes: int,
+ *   cooldown_seconds: int,
+ *   max_requests_per_hour: int
+ * }
+ */
+function getGeminiConfig() {
+    $apiKey = readServerEnvVar('GEMINI_API_KEY', '');
+    $rawModel = readServerEnvVar('GEMINI_MODEL', 'gemini-4-hydrogen');
+    $modelCheck = validateGeminiModelName($rawModel);
+
+    $model = $modelCheck['model'];
+    $endpointUrl = $modelCheck['valid']
+        ? 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent'
+        : '';
+
+    return [
+        'api_key'                 => $apiKey,
+        'has_api_key'             => ($apiKey !== ''),
+        'model'                   => $model,
+        'model_valid'             => $modelCheck['valid'],
+        'model_error'             => $modelCheck['error'],
+        'endpoint_url'            => $endpointUrl,
+        'connect_timeout_seconds' => 10,
+        'request_timeout_seconds' => 30,
+        'max_payload_bytes'       => 14000,
+        'cooldown_seconds'        => 15,
+        'max_requests_per_hour'   => 20,
     ];
 }

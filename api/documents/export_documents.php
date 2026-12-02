@@ -76,6 +76,7 @@ if (!is_readable($autoloadPath)) {
 }
 require_once $autoloadPath;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -226,9 +227,51 @@ function formatExportDateText($dateStr) {
 }
 
 /**
- * Writes a single mapped value into a worksheet cell using explicit Excel data
- * types (TYPE_STRING for text/codes; TYPE_NUMERIC for monetary figures) while
- * honoring `preserve_if_formula` so validated Excel formulas are never overwritten.
+ * Resolves any worksheet cell coordinate to its merged-cell top-left anchor.
+ * Guarantees that PhpSpreadsheet ALWAYS writes into the primary anchor of a
+ * merged range and never corrupts a workbook by writing into a merged slave cell.
+ *
+ * @param Worksheet $sheet Active worksheet to inspect.
+ * @param string    $coord Target cell coordinate (e.g., 'I13' or 'AC18').
+ * @return string Top-left merged anchor coordinate, or $coord if unmerged.
+ */
+function resolveMergedAnchorCoordinate(Worksheet $sheet, $coord) {
+    $normalized = strtoupper(trim((string)$coord));
+    if ($normalized === '') {
+        return $normalized;
+    }
+
+    try {
+        [$targetColIdx, $targetRow] = Coordinate::indexesFromString($normalized);
+    } catch (Throwable $e) {
+        return $normalized;
+    }
+
+    foreach ($sheet->getMergeCells() as $mergeRange) {
+        $bounds = Coordinate::splitRange($mergeRange);
+        if (empty($bounds[0]) || count($bounds[0]) < 2) {
+            continue;
+        }
+        [$startCoord, $endCoord] = $bounds[0];
+        [$startCol, $startRow] = Coordinate::indexesFromString($startCoord);
+        [$endCol, $endRow]     = Coordinate::indexesFromString($endCoord);
+
+        if (
+            $targetColIdx >= $startCol && $targetColIdx <= $endCol &&
+            $targetRow >= $startRow && $targetRow <= $endRow
+        ) {
+            return strtoupper($startCoord);
+        }
+    }
+
+    return $normalized;
+}
+
+/**
+ * Writes a single mapped value into the verified merged-cell anchor of a
+ * worksheet using explicit Excel data types (TYPE_STRING for text/codes;
+ * TYPE_NUMERIC for monetary figures) while honoring `preserve_if_formula`
+ * so original Excel formulas are never overwritten without CHR confirmation.
  *
  * @param Worksheet $sheet
  * @param array     $cfg
@@ -242,7 +285,8 @@ function writeMappedCell(Worksheet $sheet, $cfg, $rawValue, $signatoriesConfirme
         return;
     }
 
-    $coord = $cfg['cell'];
+    // Always resolve to the top-left merged anchor before inspecting or writing
+    $coord = resolveMergedAnchorCoordinate($sheet, $cfg['cell']);
     $cell  = $sheet->getCell($coord);
 
     // Protect existing Excel formulas unless mapping explicitly allows replacement
@@ -287,7 +331,8 @@ function writeMappedCell(Worksheet $sheet, $cfg, $rawValue, $signatoriesConfirme
 }
 
 /**
- * Populates a worksheet using its mapping table from `template_mapping.php`.
+ * Populates a worksheet using its verified mapping table from `template_mapping.php`.
+ * Preserves existing labels, leading zeroes, merged-cell anchors, and Excel formulas.
  *
  * @param Worksheet $sheet
  * @param array     $mapping
@@ -297,27 +342,32 @@ function writeMappedCell(Worksheet $sheet, $cfg, $rawValue, $signatoriesConfirme
 function populateWorksheetFromMapping(Worksheet $sheet, $mapping, $documentDetails) {
     $signatoriesConfirmed = !empty($documentDetails['signatories_confirmed']);
 
+    // Label-prefixed date fields whose ISO YYYY-MM-DD value should render cleanly after their label
+    $prefixedDateFields = ['payment_date', 'receipt_date'];
+
     foreach ($mapping as $fieldKey => $cfg) {
-        // Special handling for DV Mode of Payment checkbox group
+        // Special handling for DV Mode of Payment checkbox group (Row 9: G9, L9, R9, V9, AD9)
         if (($cfg['type'] ?? '') === 'mode_checkbox_group') {
             $selectedMode = trim((string)($documentDetails['mode_of_payment'] ?? ''));
             foreach ($cfg['boxes'] as $modeLabel => $boxCoord) {
-                $boxCell = $sheet->getCell($boxCoord);
+                $anchorCoord = resolveMergedAnchorCoordinate($sheet, $boxCoord);
+                $boxCell     = $sheet->getCell($anchorCoord);
                 if (!empty($cfg['preserve_if_formula']) && $boxCell->isFormula()) {
                     continue;
                 }
                 $mark = ($selectedMode !== '' && strcasecmp($selectedMode, $modeLabel) === 0) ? 'x' : '';
-                $sheet->setCellValueExplicit($boxCoord, $mark, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit($anchorCoord, $mark, DataType::TYPE_STRING);
             }
             if (
                 strcasecmp($selectedMode, 'Others') === 0 &&
                 !empty($cfg['other_text_cell']) &&
                 !empty($documentDetails['mode_of_payment_other'])
             ) {
-                $otherCell = $sheet->getCell($cfg['other_text_cell']);
+                $otherAnchor = resolveMergedAnchorCoordinate($sheet, $cfg['other_text_cell']);
+                $otherCell   = $sheet->getCell($otherAnchor);
                 if (!$otherCell->isFormula()) {
                     $sheet->setCellValueExplicit(
-                        $cfg['other_text_cell'],
+                        $otherAnchor,
                         (string)$documentDetails['mode_of_payment_other'],
                         DataType::TYPE_STRING
                     );
@@ -328,8 +378,8 @@ function populateWorksheetFromMapping(Worksheet $sheet, $mapping, $documentDetai
 
         $value = $documentDetails[$fieldKey] ?? null;
 
-        // For DV Date (which uses label_prefix on Z5), format ISO date cleanly
-        if ($fieldKey === 'dv_date' && $value !== null && trim((string)$value) !== '') {
+        // Format label-prefixed date fields (e.g., Box E Payment Date & Receipt Date) cleanly
+        if (in_array($fieldKey, $prefixedDateFields, true) && $value !== null && trim((string)$value) !== '') {
             $value = formatExportDateText((string)$value);
         }
 
@@ -339,7 +389,8 @@ function populateWorksheetFromMapping(Worksheet $sheet, $mapping, $documentDetai
 
 /**
  * Clears prefilled sample values and unauthorized prefilled signatory cells
- * listed in `template_mapping.php` on the generated workbook copy.
+ * listed in `template_mapping.php` on the generated workbook copy only.
+ * Resolves merged anchors and never overwrites original formula cells.
  *
  * @param Spreadsheet $spreadsheet
  * @param array       $config
@@ -353,7 +404,7 @@ function clearPrefilledTemplateSamples(Spreadsheet $spreadsheet, $config) {
             continue;
         }
         foreach ($entries as $entry) {
-            $coord   = $entry['cell'];
+            $coord   = resolveMergedAnchorCoordinate($sheet, $entry['cell']);
             $resetTo = (string)($entry['reset_to'] ?? '');
             $cell    = $sheet->getCell($coord);
             // Never clear a formula cell accidentally

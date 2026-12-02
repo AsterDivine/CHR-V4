@@ -17,6 +17,11 @@
  * Supports one draft BURS and one draft DV per procurement record.
  * Local demonstration prototype only (authentication temporarily excluded).
  *
+ * ACTIVE SOURCE TABLE:
+ * Reads exclusively from `procurement_document_details` (created by
+ * `database/migrations/001_document_details.sql`), which supersedes the
+ * deprecated legacy `procurement_vouchers` table.
+ *
  * SAFETY & INTEGRITY:
  * - Uses MySQLi prepared statements exclusively.
  * - Never invents official accounting codes, tax values, payment references,
