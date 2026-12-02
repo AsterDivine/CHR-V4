@@ -1,0 +1,17 @@
+{
+    "name": "chr-car/procurement-tracker",
+    "description": "CHR-CAR Centralized Procurement Tracking and Financial Monitoring System - Plain PHP backend dependencies for deterministic BURS and DV Excel generation.",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "ext-mysqli": "*",
+        "ext-zip": "*",
+        "ext-xml": "*",
+        "ext-gd": "*",
+        "phpoffice/phpspreadsheet": "^2.1"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

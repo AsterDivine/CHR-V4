@@ -10,6 +10,7 @@ import ProcurementDetails from './pages/chr/ProcurementDetails.jsx';
 import CHRBids from './pages/chr/CHRBids.jsx';
 import SimpleFinancialMonitoring from './pages/chr/SimpleFinancialMonitoring.jsx';
 import TransactionHistoryView from './pages/chr/TransactionHistoryView.jsx';
+import ExportProcurement from './pages/chr/ExportProcurement.jsx';
 
 import BidderOpportunities from './pages/bidder/BidderOpportunities.jsx';
 import BidderQuotationForm from './pages/bidder/BidderQuotationForm.jsx';
@@ -49,6 +50,9 @@ export default function App() {
 
         {/* 7. Transaction History Audit Log */}
         <Route path="/chr/history" element={<TransactionHistoryView />} />
+
+        {/* 8. Export Procurement Records & Documents */}
+        <Route path="/chr/export" element={<ExportProcurement />} />
 
         {/* 1. Open Opportunities Catalog */}
         <Route path="/bidder/opportunities" element={<BidderOpportunities />} />
