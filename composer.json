@@ -4,11 +4,11 @@
     "type": "project",
     "require": {
         "php": ">=8.1",
-        "ext-mysqli": "*",
-        "ext-zip": "*",
-        "ext-xml": "*",
         "ext-gd": "*",
-        "phpoffice/phpspreadsheet": "^2.1"
+        "ext-mysqli": "*",
+        "ext-xml": "*",
+        "ext-zip": "*",
+        "phpoffice/phpspreadsheet": "^5.12"
     },
     "config": {
         "optimize-autoloader": true,
