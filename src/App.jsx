@@ -26,9 +26,6 @@ export default function App() {
         {/* Root Route: Landing Page / Prototype View Selector */}
         <Route path="/" element={<Home />} />
 
-        {/* ================================================================= */}
-        {/* CHR PERSONNEL MODULES (Core Functions)                            */}
-        {/* ================================================================= */}
         {/* 1. CHR Dashboard */}
         <Route path="/chr/dashboard" element={<CHRDashboard />} />
 

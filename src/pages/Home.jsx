@@ -42,11 +42,9 @@ export default function Home() {
             lineHeight: 1.3,
           }}
         >
-          Centralized Procurement Tracking and Financial Monitoring System
+          Centralized Procurement System
         </h1>
-        <p style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-          College Capstone Project &mdash; 50% Working-System Prototype Submission
-        </p>
+
       </header>
 
       {/* QUICK LINKS DIRECTORY */}

@@ -97,13 +97,11 @@ export default function CHRDashboard() {
           <h1 id="chr-dashboard-heading" className="page-title">
             CHR Personnel Executive Dashboard
           </h1>
-          <p className="page-subtitle">
-            Centralized procurement overview &amp; real-time financial tracking for CHR-CAR
-          </p>
+
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span style={{ fontSize: '12px', color: 'var(--color-text-subtle)' }}>
-            Last updated: {lastRefreshed.toLocaleTimeString()} (Auto-refreshes every 8s)
+            Last updated: {lastRefreshed.toLocaleTimeString()}
           </span>
           <button
             type="button"
@@ -136,7 +134,7 @@ export default function CHRDashboard() {
           <div className="stat-card">
             <div className="stat-label">Total Procurements</div>
             <div className="stat-value">{kpi.total_procurements}</div>
-            <div className="stat-subtext">Registered projects in MySQL</div>
+            <div className="stat-subtext">Registered projects in databse</div>
           </div>
 
           {/* Open / Active */}
