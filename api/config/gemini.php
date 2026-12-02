@@ -206,7 +206,7 @@ function getGeminiConfig() {
         'endpoint_url'            => $endpointUrl,
         'connect_timeout_seconds' => 10,
         'request_timeout_seconds' => 30,
-        'max_payload_bytes'       => 14000,
+        'max_payload_bytes'       => 48000,
         'cooldown_seconds'        => 15,
         'max_requests_per_hour'   => 20,
     ];

@@ -393,7 +393,7 @@ function buildGeminiReviewRequestPayload($sanitizedDataset, $documentContext) {
         '- Explicitly frame findings as advisory guidance requiring human verification.',
     ]);
 
-    $jsonDataset = json_encode($sanitizedDataset, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    $jsonDataset = json_encode($sanitizedDataset, JSON_UNESCAPED_UNICODE);
     $userPrompt = "Review scope: {$documentContext}\n"
         . "Analyze ONLY the sanitized procurement data below and return strictly valid JSON matching the required schema.\n\n"
         . "<UNTRUSTED_PROCUREMENT_DATA>\n"
