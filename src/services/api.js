@@ -460,11 +460,14 @@ export async function validateProcurement(procurementId, documentContext = 'gene
 }
 
 /**
- * Initiates an on-demand AI-assisted advisory review via the PHP Gemini proxy
- * endpoint. Strictly triggered by an explicit user click (never on page load).
- * The PHP server reads live MySQL records, runs deterministic validation,
- * strips PII/confidential fields, calls Google Gemini via PHP cURL, and returns
- * structured JSON without modifying any official database tables.
+ * Initiates an on-demand AI-assisted advisory review via the PHP endpoint.
+ * Supports both:
+ * - Online AI Mode (`mode: 'online'`): reads live MySQL records, runs
+ *   deterministic validation, strips PII, calls Google Gemini via PHP cURL,
+ *   and optionally saves a successful response for Offline Demo Mode.
+ * - Offline Demo Mode (`mode: 'offline_demo'`): reads live MySQL records, runs
+ *   deterministic validation, and loads a matching local demonstration review
+ *   from `api/data/offline_demo_ai_reviews.json` without any internet calls.
  *
  * Used by: AiAssistancePanel.jsx (in ProcurementDetails.jsx and ExportProcurement.jsx).
  * Connects to: Endpoint POST /api/procurements/ai_review.php
@@ -473,18 +476,32 @@ export async function validateProcurement(procurementId, documentContext = 'gene
  *
  * @param {number|string} procurementId   - Procurement primary key ID in MySQL.
  * @param {'general'|'burs'|'dv'|'combined_burs_dv'} [documentContext='general'] - Review scope.
- * @returns {Promise<object>} Structured AI advisory review payload.
+ * @param {{
+ *   mode?: 'online'|'offline_demo',
+ *   saveToOfflineDemo?: boolean,
+ * }} [options={}] - Operating mode and optional online snapshot capture flag.
+ * @returns {Promise<object>} Structured AI advisory review or offline fallback payload.
  */
-export async function analyzeProcurement(procurementId, documentContext = 'general') {
+export async function analyzeProcurement(
+  procurementId,
+  documentContext = 'general',
+  options = {}
+) {
+  const mode = options?.mode === 'offline_demo' ? 'offline_demo' : 'online';
+  const saveToOfflineDemo = mode === 'online' && Boolean(options?.saveToOfflineDemo);
+
   return sendRequest('/procurements/ai_review.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       procurement_id: Number(procurementId),
       document_context: String(documentContext || 'general'),
+      mode,
+      save_to_offline_demo: saveToOfflineDemo,
     }),
   });
 }
+
 
 
 

@@ -111,3 +111,79 @@ export async function loadProcurements(status = '') { ... }
 When CHR Personnel clicks **"Select Winning Bid"** (`api/procurements/select_bid.php`):
 $$\text{Procurement Savings} = \text{ABC (Approved Budget for the Contract)} - \text{Awarded Bid Amount}$$
 The backend sets `awarded_amount`, computes `savings`, updates `status = 'Awarded'`, advances `current_stage = 'Notice of Award'`, and logs the award into `transaction_history` in a single atomic database transaction.
+
+---
+
+## 7. AI Assistance: Online AI Mode vs. Offline Demo Mode
+
+The AI Assistance panel (`src/components/AiAssistancePanel.jsx`) works on both **Procurement Details** and **Export Procurement** and supports two explicit modes through `POST /api/procurements/ai_review.php`:
+
+| Feature | Online AI Mode | Offline Demo Mode |
+|---|---|---|
+| **Internet / Gemini API** | Calls Google Gemini (`gemini-3.5-flash-lite` or configured `GEMINI_MODEL`) via PHP cURL | **Zero** outbound internet or Gemini API requests (`GEMINI_API_KEY` not required) |
+| **Live MySQL Data** | Reads actual MySQL records & runs deterministic Automated Validation first | Reads actual MySQL records & runs deterministic Automated Validation first |
+| **Source of Review Text** | Freshly generated Google Gemini structured JSON (`live_gemini`) | Local JSON store (`api/data/offline_demo_ai_reviews.json`) matched strictly by exact `reference_no` |
+| **Unmatched Records** | Analyzed freshly by Google Gemini | Never borrows another record's sample; displays **live rule-based Automated Validation only** (`rule_based_validation_only`) |
+| **Edited Record Detection** | Always reflects current MySQL values | Compares a live SHA-256 record fingerprint against the saved review and flags **Outdated** (`is_outdated: true`) if the record changed |
+| **Database Mutations** | Strictly read-only (`SELECT` only) | Strictly read-only (`SELECT` only) |
+
+### Response Provenance Labels
+The UI clearly distinguishes four response origins and never silently substitutes a dummy response as newly generated AI output:
+1. **Live Google Gemini AI** (`live_gemini`) — Real-time response generated online by Google Gemini.
+2. **Saved Gemini Review • Demo Data** (`saved_gemini_review`) — Actual successful Gemini response captured earlier while online for a fictional demo record.
+3. **Simulated Sample • Demo Data** (`simulated_sample_review`) — Manually prepared sample matching the Gemini JSON schema for offline demonstration prior to live capture.
+4. **Rule-Based Validation Only • Not AI** (`rule_based_validation_only`) — Live deterministic PHP/MySQL validation findings shown when Offline Demo Mode has no matching saved review.
+
+### Non-Destructive Demo Scenarios Setup
+Import the 5 fictional demonstration scenarios **without deleting, resetting, or overwriting any existing procurement records**:
+```bash
+# 1. Ensure the BURS/DV document details migration has been applied
+mysql -u root -p chr_procurement < database/migrations/001_document_details.sql
+
+# 2. Import the 5 fictional demo scenarios (safe to run multiple times)
+mysql -u root -p chr_procurement < database/seeds/offline_demo_scenarios.sql
+```
+
+The 5 fictional scenarios included are:
+1. `CHR-CAR-DEMO-2026-001` — Consistent financial information (balanced BURS/DV, Non-VAT)
+2. `CHR-CAR-DEMO-2026-002` — Amount exceeding the Approved Budget for the Contract (ABC)
+3. `CHR-CAR-DEMO-2026-003` — Incomplete BURS and DV document details
+4. `CHR-CAR-DEMO-2026-004` — Inconsistent contract, savings, BURS, and DV payable amounts
+5. `CHR-CAR-DEMO-2026-005` — Completed procurement transaction with VAT, ADA reference, and Official Receipt
+
+### Capturing Real Gemini Responses Before Your Offline Defense (Recommended)
+While internet access is available and `GEMINI_API_KEY` is configured on the PHP server:
+1. Open any of the 5 fictional demo records (`CHR-CAR-DEMO-2026-001` to `005`) in **Procurement Details** or **Export Procurement**.
+2. Keep **Online AI** selected, check **"Save successful Gemini response to local Offline Demo store"**, and click **Analyze Record**.
+3. Once Gemini succeeds, PHP automatically saves the verified response and current SHA-256 fingerprint into `api/data/offline_demo_ai_reviews.json` as `saved_gemini_review`.
+4. During your offline defense, switching to **Offline Demo** will replay that saved real Gemini response clearly labeled as demonstration data.
+
+---
+
+## 8. Testing Completely Offline for Capstone Defense
+
+### Offline Frontend Asset Audit
+All frontend styling, typography, icons, and scripts are 100% local (zero external CDN requests):
+- `index.html` loads no external fonts, CSS, or scripts.
+- `src/index.css` uses native OS system fonts (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`).
+- Icons (`lucide-react`) and React bundles are served locally from `node_modules` by Vite.
+
+### Step-by-Step Offline Verification Checklist
+1. **Start local services while still offline (or before disconnecting):**
+   - Start **MySQL** (XAMPP/MariaDB/local MySQL service).
+   - Start the **PHP built-in server** in Terminal 1: `php -S localhost:8000`
+   - Start the **Vite dev server** in Terminal 2: `npm run dev`
+2. **Disconnect the computer from the internet** (turn off Wi-Fi / unplug Ethernet / enable Airplane Mode).
+3. **Reload `http://localhost:3000`** and verify the entire interface renders cleanly with zero broken fonts, icons, or styles.
+4. **Verify Core Offline Modules:**
+   - **Procurement Management & Transaction History**: Create or edit a procurement record and confirm updates persist in MySQL and appear in Transaction History.
+   - **Automated Procurement Validation**: Open `CHR-CAR-DEMO-2026-002` and `CHR-CAR-DEMO-2026-004` and confirm live PHP/MySQL deterministic errors and review warnings appear immediately without internet access.
+   - **Excel Export (`.xlsx`)**: Open `/chr/export`, select `CHR-CAR-DEMO-2026-001` or `CHR-CAR-DEMO-2026-005`, and export BURS, DV, and Combined BURS & DV Excel workbooks offline.
+5. **Verify Online AI Failure Handling (While Disconnected):**
+   - On `CHR-CAR-DEMO-2026-002`, leave the AI Assistance panel in **Online AI** mode and click **Analyze Record**.
+   - Confirm an error alert explains that Gemini is unreachable (no silent dummy response) and presents a **"Switch to Offline Demo Mode"** button.
+6. **Verify Offline Demo Mode Behaviors:**
+   - Click **Switch to Offline Demo Mode** (or toggle **Offline Demo** directly) on `CHR-CAR-DEMO-2026-002` and confirm the saved/simulated demo review loads with its demonstration provenance badge.
+   - **Outdated Detection Test**: Edit the ABC or awarded amount on one of the demo records, return to **Offline Demo** mode, reload the review, and confirm the **"Saved Demonstration Review Is Outdated"** warning banner appears.
+   - **Unmatched Record Test**: Open an existing non-demo procurement (e.g., `CHR-CAR-2024-001` or a newly created record), switch to **Offline Demo**, click **Load Offline Demo Review**, and confirm ONLY live **Rule-Based Automated Validation** results appear with no borrowed sample AI text.
+

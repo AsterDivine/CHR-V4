@@ -1952,6 +1952,212 @@ a:hover {
   color: var(--color-text-subtle);
 }
 
+/* --- AI Assistance Online / Offline Demo Mode Controls & Provenance --- */
+.ai-review-card.is-offline-mode {
+  border-top-color: var(--color-accent-gold);
+}
+
+.ai-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-mode-selector {
+  display: inline-flex;
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
+  background-color: #f8fafc;
+}
+
+.ai-mode-option {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ai-mode-option + .ai-mode-option {
+  border-left: 1px solid var(--color-border-medium);
+}
+
+.ai-mode-option:hover:not(:disabled) {
+  background-color: #eef2f6;
+  color: var(--color-text-main);
+}
+
+.ai-mode-option.is-active {
+  background-color: var(--color-info);
+  color: #ffffff;
+}
+
+.ai-mode-option.is-active.is-offline {
+  background-color: var(--color-accent-gold);
+  color: #ffffff;
+}
+
+.ai-mode-option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ai-save-snapshot-bar {
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  background-color: #f8fafc;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--border-radius-sm);
+}
+
+.ai-save-snapshot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ai-save-snapshot-label input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-primary);
+}
+
+.ai-offline-mode-banner {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #78350f;
+  background-color: var(--color-accent-subtle);
+  border: 1px solid #fcd34d;
+  border-left: 4px solid var(--color-accent-gold);
+  border-radius: var(--border-radius-sm);
+}
+
+.badge-origin-saved {
+  background-color: #dcfce7;
+  color: #14532d;
+  border: 1px solid #86efac;
+}
+
+.badge-origin-simulated {
+  background-color: #fef3c7;
+  color: #78350f;
+  border: 1px solid #fcd34d;
+}
+
+.badge-origin-rules {
+  background-color: #e2e8f0;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+.ai-review-origin-banner {
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--color-border-medium);
+  border-left-width: 4px;
+}
+
+.ai-review-origin-banner.is-live-gemini {
+  color: #1e3a8a;
+  background-color: #f0f7ff;
+  border-color: #bfdbfe;
+  border-left-color: var(--color-info);
+}
+
+.ai-review-origin-banner.is-saved-demo {
+  color: #14532d;
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+  border-left-color: var(--color-success);
+}
+
+.ai-review-origin-banner.is-simulated-demo {
+  color: #78350f;
+  background-color: var(--color-accent-subtle);
+  border-color: #fcd34d;
+  border-left-color: var(--color-accent-gold);
+}
+
+.ai-review-origin-banner.is-rules-only {
+  color: #1e293b;
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  border-left-color: #475569;
+}
+
+.ai-origin-banner-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-scenario-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.notice-box.warning.ai-outdated-banner {
+  border: 1px solid #fecaca;
+  border-left: 4px solid var(--color-danger);
+  background-color: #fef2f2;
+  color: #7f1d1d;
+}
+
+.ai-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ai-offline-rules-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-offline-rules-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.ai-offline-rules-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-offline-rules-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+
 
 
 

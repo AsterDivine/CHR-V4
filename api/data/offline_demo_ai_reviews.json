@@ -1,0 +1,300 @@
+{
+  "schema_version": "1.0",
+  "description": "Local Offline Demo Mode AI review store for CHR-CAR capstone defense. Entries start as clearly labeled simulated sample reviews ('simulated_sample_review') matching the exact Google Gemini structured JSON schema and can be replaced with actual saved Gemini responses ('saved_gemini_review') captured while internet access is available. Never applied to unrelated procurement records.",
+  "updated_at": "2026-12-02 04:45:00",
+  "reviews": [
+    {
+      "reference_no": "CHR-CAR-DEMO-2026-001",
+      "scenario_label": "Scenario 1: Consistent Financial Information",
+      "document_context": "combined_burs_dv",
+      "response_origin": "simulated_sample_review",
+      "is_demo_data": true,
+      "model_used": "gemini-3.5-flash-lite (offline sample)",
+      "captured_at": "2026-12-02 04:45:00",
+      "record_fingerprint": "9ed86753f46d392917d88ec73d8723892ca1ea6d2dbef975f98928fee529088f",
+      "sanitization_summary": {
+        "payload_bytes": 1640,
+        "excluded_categories": [
+          "Personal names & signatories",
+          "TIN / Employee numbers",
+          "Physical addresses",
+          "Bank account & check references"
+        ]
+      },
+      "review": {
+        "summary": "This awarded Small Value Procurement (CHR-CAR-DEMO-2026-001) shows internally consistent financial figures across the master procurement record and the draft BURS and DV forms. The awarded amount of PHP 112,500.00 is within the PHP 120,000.00 ABC, yielding PHP 7,500.00 in realized procurement savings (separate from total agency fund allocation balances). The BURS utilization amount, DV gross payment amount, Non-VAT withholding taxes (PHP 5,625.00), net amount due (PHP 106,875.00), and accounting debit/credit totals reconcile cleanly.",
+        "findings": [
+          {
+            "severity": "info",
+            "title": "Financial Figures and BURS/DV Totals Reconcile",
+            "explanation": "The recorded ABC (PHP 120,000.00), selected bid and awarded amount (PHP 112,500.00), realized procurement savings (PHP 7,500.00), BURS utilization (PHP 112,500.00), DV gross payment (PHP 112,500.00), total Non-VAT tax withheld (PHP 5,625.00), and net amount due (PHP 106,875.00) align without mathematical discrepancies. Accounting debits equal recorded credits.",
+            "affected_fields": [
+              "procurements.abc",
+              "procurements.awarded_amount",
+              "procurements.savings",
+              "procurement_document_details.utilization_amount",
+              "procurement_document_details.net_amount_due"
+            ],
+            "recommended_action": "Perform standard manual CHR-CAR verification of supporting Purchase Order, Inspection and Acceptance Report, and supplier tax registration before printing and signing the exported BURS and DV forms."
+          }
+        ],
+        "document_readiness": {
+          "missing_fields": [],
+          "review_notes": [
+            "All required BURS and DV numeric fields, serial references, accounting entry figures, and draft administrative confirmation flags are present.",
+            "Physical signatures and wet-ink certifications by authorized CHR-CAR officials remain mandatory after Excel export.",
+            "Payment release details (Check/ADA reference and Official Receipt) should be entered once disbursement is completed."
+          ]
+        }
+      }
+    },
+    {
+      "reference_no": "CHR-CAR-DEMO-2026-002",
+      "scenario_label": "Scenario 2: Amount Exceeding Approved Budget (ABC)",
+      "document_context": "combined_burs_dv",
+      "response_origin": "simulated_sample_review",
+      "is_demo_data": true,
+      "model_used": "gemini-3.5-flash-lite (offline sample)",
+      "captured_at": "2026-12-02 04:45:00",
+      "record_fingerprint": "f9bf1900c94683704ccdfc9fc5ec361909c10f56972bb0ef8491d3813a102588",
+      "sanitization_summary": {
+        "payload_bytes": 1820,
+        "excluded_categories": [
+          "Personal names & signatories",
+          "TIN / Employee numbers",
+          "Physical addresses",
+          "Bank account & check references"
+        ]
+      },
+      "review": {
+        "summary": "Critical budget-ceiling errors were flagged on CHR-CAR-DEMO-2026-002. The recorded winning bid, awarded contract amount, BURS utilization amount, and DV gross payment amount are all PHP 218,500.00, which exceeds the Approved Budget for the Contract (ABC) of PHP 200,000.00 by PHP 18,500.00 and produces a negative savings value (-PHP 18,500.00). Under Philippine government procurement rules (R.A. 9184), bid prices and contract awards must not exceed the ABC.",
+        "findings": [
+          {
+            "severity": "high",
+            "title": "Awarded Amount and Selected Bid Exceed the Approved Budget (ABC)",
+            "explanation": "Deterministic validation detected that the awarded amount (PHP 218,500.00) and the selected supplier bid (PHP 218,500.00) surpass the PHP 200,000.00 ABC by PHP 18,500.00, resulting in negative recorded savings (-PHP 18,500.00).",
+            "affected_fields": [
+              "procurements.abc",
+              "procurements.awarded_amount",
+              "procurements.savings",
+              "bids.bid_amount"
+            ],
+            "recommended_action": "Hold BURS obligation and DV disbursement immediately. Verify whether the ABC or winning quotation was misentered; if the quotation genuinely exceeds the ABC, escalate to the BAC for disqualification/re-bidding or approved budget revision."
+          },
+          {
+            "severity": "high",
+            "title": "BURS Utilization and DV Gross Amounts Exceed ABC",
+            "explanation": "Both the BURS utilization amount (PHP 218,500.00) and DV gross payment amount (PHP 218,500.00) carry forward the over-budget amount above the PHP 200,000.00 ceiling.",
+            "affected_fields": [
+              "procurement_document_details.utilization_amount",
+              "procurement_document_details.gross_payment_amount",
+              "procurements.abc"
+            ],
+            "recommended_action": "Do not finalize or export official BURS/DV vouchers until the underlying procurement ABC and contract price conflict is formally resolved by CHR-CAR BAC and Budget Unit."
+          },
+          {
+            "severity": "medium",
+            "title": "Authorized Signatory Details Not Yet Confirmed",
+            "explanation": "The BURS and DV signatory printed names and designations have not been entered or confirmed on the draft document details record.",
+            "affected_fields": [
+              "procurement_document_details.signatories_confirmed"
+            ],
+            "recommended_action": "After resolving the budget overrun, enter and confirm the authorized CHR-CAR Box A/B/C/D signatory names and positions."
+          }
+        ],
+        "document_readiness": {
+          "missing_fields": [
+            "BURS Box A & Box B signatory names and positions",
+            "DV Box A, Box C & Box D signatory names and positions",
+            "Signatories confirmation checkbox"
+          ],
+          "review_notes": [
+            "Voucher preparation should remain blocked until the PHP 18,500.00 ABC overrun is corrected or resolved through formal procurement action.",
+            "Negative procurement savings (-PHP 18,500.00) indicates an invalid over-budget award rather than an agency fund balance."
+          ]
+        }
+      }
+    },
+    {
+      "reference_no": "CHR-CAR-DEMO-2026-003",
+      "scenario_label": "Scenario 3: Incomplete BURS and DV Information",
+      "document_context": "combined_burs_dv",
+      "response_origin": "simulated_sample_review",
+      "is_demo_data": true,
+      "model_used": "gemini-3.5-flash-lite (offline sample)",
+      "captured_at": "2026-12-02 04:45:00",
+      "record_fingerprint": "d9bb43d4a9c0115571e6be9773cccfd8a85453bd09cc700bfe91eed95c2937fb",
+      "sanitization_summary": {
+        "payload_bytes": 1590,
+        "excluded_categories": [
+          "Personal names & signatories",
+          "TIN / Employee numbers",
+          "Physical addresses",
+          "Bank account & check references"
+        ]
+      },
+      "review": {
+        "summary": "The master procurement record for CHR-CAR-DEMO-2026-003 is mathematically valid (ABC PHP 85,000.00, Awarded PHP 79,000.00, realized procurement savings PHP 6,000.00), but the attached BURS and DV draft is incomplete. Only the BURS serial number, particulars, and PHP 79,000.00 utilization amount are currently saved; critical budget codes, DV fields, tax applicability, accounting entries, and administrative confirmations are still missing.",
+        "findings": [
+          {
+            "severity": "medium",
+            "title": "Incomplete BURS Accounting Codes and Date",
+            "explanation": "Although the BURS serial number and utilization amount (PHP 79,000.00) are recorded, the BURS date, fund cluster, responsibility center, MFO/PAP code, and UACS object code are blank.",
+            "affected_fields": [
+              "procurement_document_details.burs_date",
+              "procurement_document_details.fund_cluster",
+              "procurement_document_details.mfo_pap",
+              "procurement_document_details.uacs_object_code"
+            ],
+            "recommended_action": "Coordinate with the CHR-CAR Budget Unit to populate the official BURS date, Fund Cluster, Responsibility Center, MFO/PAP, and UACS Object Code before generating the final BURS workbook."
+          },
+          {
+            "severity": "medium",
+            "title": "Disbursement Voucher (DV) Payable, Tax, and Accounting Details Missing",
+            "explanation": "The DV number, DV date, mode of payment, TIN/Employee number, ORS/BURS cross-reference, gross payment amount, tax applicability/withholding values, net amount due, and DV Section B accounting entries have not been filled out.",
+            "affected_fields": [
+              "procurement_document_details.dv_number",
+              "procurement_document_details.mode_of_payment",
+              "procurement_document_details.gross_payment_amount",
+              "procurement_document_details.tax_applicable",
+              "procurement_document_details.net_amount_due"
+            ],
+            "recommended_action": "Complete the DV details and confirm supplier tax classification (VAT, Non-VAT, or Exempt) with the Accounting Unit prior to exporting the DV Excel file."
+          },
+          {
+            "severity": "low",
+            "title": "Administrative Draft Confirmations Pending",
+            "explanation": "Payee details, payable amounts, and authorized signatories have not yet been marked as confirmed on the draft form.",
+            "affected_fields": [
+              "procurement_document_details.payee_confirmed",
+              "procurement_document_details.amount_confirmed",
+              "procurement_document_details.signatories_confirmed"
+            ],
+            "recommended_action": "Review the supplier documents and tick the payee, amount, and signatory confirmation checkboxes once verified by CHR-CAR staff."
+          }
+        ],
+        "document_readiness": {
+          "missing_fields": [
+            "BURS Date, Fund Cluster, Responsibility Center, MFO/PAP, and UACS Object Code",
+            "DV Number, DV Date, Mode of Payment, TIN/Employee No., and ORS/BURS No.",
+            "Gross Payment Amount, Tax Applicability/Withholding Breakdown, and Net Amount Due",
+            "DV Section B Accounting Entry (Account Title, UACS, Debit, Due to BIR, Cash in Bank)",
+            "Authorized BURS/DV Signatories and Confirmation Checkboxes"
+          ],
+          "review_notes": [
+            "Only a partial draft export is currently possible; complete the missing BURS and DV sections before final submission.",
+            "No mathematical errors exist on the core procurement record itself."
+          ]
+        }
+      }
+    },
+    {
+      "reference_no": "CHR-CAR-DEMO-2026-004",
+      "scenario_label": "Scenario 4: Inconsistent Contract and Payable Amounts",
+      "document_context": "combined_burs_dv",
+      "response_origin": "simulated_sample_review",
+      "is_demo_data": true,
+      "model_used": "gemini-3.5-flash-lite (offline sample)",
+      "captured_at": "2026-12-02 04:45:00",
+      "record_fingerprint": "a15f15272da8af3898adf4902460d2ffba3466541c94f94d3179def5a10ee6cd",
+      "sanitization_summary": {
+        "payload_bytes": 1910,
+        "excluded_categories": [
+          "Personal names & signatories",
+          "TIN / Employee numbers",
+          "Physical addresses",
+          "Bank account & check references"
+        ]
+      },
+      "review": {
+        "summary": "Multiple financial inconsistencies were detected across CHR-CAR-DEMO-2026-004. The stored procurement savings (PHP 5,000.00) does not match ABC minus Awarded Amount (PHP 95,000.00 - PHP 88,000.00 = PHP 7,000.00). In addition, the DV gross payment amount (PHP 92,500.00) exceeds both the awarded contract amount and the obligated BURS utilization amount (PHP 88,000.00) by PHP 4,500.00, while the DV net amount due (PHP 89,000.00) exceeds gross minus withholding taxes (PHP 87,875.00), leaving the accounting entry out of balance.",
+        "findings": [
+          {
+            "severity": "high",
+            "title": "DV Gross Payment Exceeds Obligated BURS and Awarded Contract Amount",
+            "explanation": "The DV gross payment amount (PHP 92,500.00) is PHP 4,500.00 higher than both the awarded contract amount (PHP 88,000.00) and the BURS utilization amount (PHP 88,000.00). A disbursement voucher should not exceed the obligated BURS amount without an approved supplemental obligation or variation order.",
+            "affected_fields": [
+              "procurement_document_details.gross_payment_amount",
+              "procurement_document_details.utilization_amount",
+              "procurements.awarded_amount"
+            ],
+            "recommended_action": "Verify the supplier billing invoice against the approved Work Order (PHP 88,000.00). Correct the DV gross amount to PHP 88,000.00 or document a formally approved variation order and supplemental BURS before disbursement."
+          },
+          {
+            "severity": "high",
+            "title": "DV Net Amount Due and Accounting Entry Are Mathematically Unbalanced",
+            "explanation": "With gross payment PHP 92,500.00 and total withholding taxes PHP 4,625.00, gross minus tax equals PHP 87,875.00, yet net amount due is recorded as PHP 89,000.00 (PHP 1,125.00 too high). Correspondingly, accounting credits (Due to BIR PHP 4,625.00 + Cash in Bank PHP 89,000.00 = PHP 93,625.00) exceed the PHP 92,500.00 debit.",
+            "affected_fields": [
+              "procurement_document_details.net_amount_due",
+              "procurement_document_details.total_withholding_amount",
+              "procurement_document_details.accounting_debit_amount",
+              "procurement_document_details.accounting_cash_in_bank_amount"
+            ],
+            "recommended_action": "Recalculate the withholding tax and net payable with the CHR-CAR Accounting Unit so that Net Amount Due equals Gross minus Taxes and total accounting debits equal total credits."
+          },
+          {
+            "severity": "medium",
+            "title": "Stored Procurement Savings Mismatch",
+            "explanation": "The stored savings figure is PHP 5,000.00 instead of PHP 7,000.00 (ABC PHP 95,000.00 minus Awarded Amount PHP 88,000.00). Note that procurement savings reflects contract savings relative to ABC, not remaining agency fund balance.",
+            "affected_fields": [
+              "procurements.savings",
+              "procurements.abc",
+              "procurements.awarded_amount"
+            ],
+            "recommended_action": "Review the procurement record and update the stored savings figure to PHP 7,000.00 if PHP 95,000.00 ABC and PHP 88,000.00 award are confirmed."
+          }
+        ],
+        "document_readiness": {
+          "missing_fields": [],
+          "review_notes": [
+            "All mandatory BURS/DV fields are populated, but definite arithmetic and reconciliation errors must be corrected before exporting or routing for signatures.",
+            "Re-run Automated Validation after updating the gross payable, net amount due, accounting credits, and stored savings."
+          ]
+        }
+      }
+    },
+    {
+      "reference_no": "CHR-CAR-DEMO-2026-005",
+      "scenario_label": "Scenario 5: Completed Procurement Transaction",
+      "document_context": "combined_burs_dv",
+      "response_origin": "simulated_sample_review",
+      "is_demo_data": true,
+      "model_used": "gemini-3.5-flash-lite (offline sample)",
+      "captured_at": "2026-12-02 04:45:00",
+      "record_fingerprint": "176b96f250a257fa0afa4bd7d687cf4f0716e3678c00a95ae87cd3d7a2e8bfea",
+      "sanitization_summary": {
+        "payload_bytes": 1710,
+        "excluded_categories": [
+          "Personal names & signatories",
+          "TIN / Employee numbers",
+          "Physical addresses",
+          "Bank account & check references"
+        ]
+      },
+      "review": {
+        "summary": "This completed Direct Contracting procurement (CHR-CAR-DEMO-2026-005) shows complete, balanced, and properly closed documentation across all stages. The PHP 168,000.00 awarded amount falls within the PHP 180,000.00 ABC (PHP 12,000.00 realized procurement savings), VAT withholding taxes (PHP 10,500.00 on a PHP 150,000.00 VAT-exclusive base) and net amount due (PHP 157,500.00) reconcile with the balanced DV Section B accounting entry, and both the ADA payment reference and Official Receipt details are recorded.",
+        "findings": [
+          {
+            "severity": "info",
+            "title": "Completed Transaction Audit Trail and Payment References Verified",
+            "explanation": "All deterministic checks passed with zero errors and zero warnings. The transaction status is Completed, the ADA payment reference and payment date are recorded, the Official Receipt reference is logged, and the VAT withholding breakdown (5% VAT PHP 7,500.00 + 2% EWT PHP 3,000.00 = PHP 10,500.00) matches the net disbursement of PHP 157,500.00.",
+            "affected_fields": [
+              "procurements.status",
+              "procurement_document_details.net_amount_due",
+              "procurement_document_details.check_ada_reference_no",
+              "procurement_document_details.receipt_reference"
+            ],
+            "recommended_action": "Archive the signed hardcopy BURS, DV, ADA copy, and Official Receipt in the CHR-CAR COA post-audit folder; no corrective database changes are needed."
+          }
+        ],
+        "document_readiness": {
+          "missing_fields": [],
+          "review_notes": [
+            "BURS, DV, VAT computation, JEV reference, ADA payment reference, and payee Official Receipt fields are all complete.",
+            "Record is suitable for archival export and post-audit reference."
+          ]
+        }
+      }
+    }
+  ]
+}
