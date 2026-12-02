@@ -37,8 +37,49 @@ if (!is_readable($autoloadPath)) {
 require_once $autoloadPath;
 require_once __DIR__ . '/template_mapping.php';
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+
+/**
+ * Finds whether a target coordinate belongs to a merged cell range and checks
+ * if it matches the exact top-left anchor cell.
+ *
+ * @param Worksheet $sheet Worksheet instance.
+ * @param string    $coord Target coordinate (e.g. 'AC18').
+ * @return array{in_merge: bool, range: string|null, anchor: string, is_anchor: bool}
+ */
+function inspectMergedAnchorStatus(Worksheet $sheet, $coord) {
+    $upper = strtoupper(trim((string)$coord));
+    [$colIdx, $rowIdx] = Coordinate::indexesFromString($upper);
+
+    foreach ($sheet->getMergeCells() as $mergeRange) {
+        $bounds = Coordinate::splitRange($mergeRange);
+        if (empty($bounds[0]) || count($bounds[0]) < 2) {
+            continue;
+        }
+        [$startCoord, $endCoord] = $bounds[0];
+        [$sCol, $sRow] = Coordinate::indexesFromString($startCoord);
+        [$eCol, $eRow] = Coordinate::indexesFromString($endCoord);
+
+        if ($colIdx >= $sCol && $colIdx <= $eCol && $rowIdx >= $sRow && $rowIdx <= $eRow) {
+            $anchor = strtoupper($startCoord);
+            return [
+                'in_merge'  => true,
+                'range'     => $mergeRange,
+                'anchor'    => $anchor,
+                'is_anchor' => ($anchor === $upper),
+            ];
+        }
+    }
+
+    return [
+        'in_merge'  => false,
+        'range'     => null,
+        'anchor'    => $upper,
+        'is_anchor' => true,
+    ];
+}
 
 $templateLookup = resolveMasterTemplatePath();
 if (!$templateLookup['ok']) {
@@ -49,7 +90,8 @@ if (!$templateLookup['ok']) {
 $templatePath = $templateLookup['path'];
 echo "=========================================================================\n";
 echo "CHR-CAR EXCEL TEMPLATE INSPECTION REPORT\n";
-echo "Master File: {$templatePath}\n";
+echo "Master File : {$templatePath}\n";
+echo "Path Source : " . ($templateLookup['source'] ?? 'unknown') . "\n";
 echo "=========================================================================\n\n";
 
 $reader = IOFactory::createReader('Xlsx');
@@ -139,13 +181,14 @@ foreach ($spreadsheet->getAllSheets() as $idx => $sheet) {
     echo "\n";
 }
 
-// 3. Cross-check template_mapping.php coordinates against actual workbook cells
-echo "[3] MAPPING VERIFICATION CHECK (template_mapping.php)\n";
+// 3. Cross-check template_mapping.php coordinates & merged anchors against actual workbook cells
+echo "[3] MAPPING & MERGED-ANCHOR VERIFICATION CHECK (template_mapping.php)\n";
 $checkMap = [
     'BURs' => getBursTemplateCellMapping(),
     'DV'   => getDvTemplateCellMapping(),
 ];
 
+$anchorMismatches = 0;
 foreach ($checkMap as $sheetName => $mapping) {
     $ws = $spreadsheet->getSheetByName($sheetName);
     if (!$ws instanceof Worksheet) {
@@ -156,29 +199,41 @@ foreach ($checkMap as $sheetName => $mapping) {
     foreach ($mapping as $field => $cfg) {
         if (($cfg['type'] ?? '') === 'mode_checkbox_group') {
             foreach ($cfg['boxes'] as $modeLabel => $boxCoord) {
-                $cell = $ws->getCell($boxCoord);
+                $cell   = $ws->getCell($boxCoord);
+                $status = inspectMergedAnchorStatus($ws, $boxCoord);
                 echo sprintf(
-                    "    - %-28s -> %-5s | Current: %-20s | IsFormula: %s\n",
+                    "    - %-28s -> %-5s | Range: %-11s | AnchorOK: %-3s | Current: %-15s | IsFormula: %s\n",
                     "mode[{$modeLabel}]",
                     $boxCoord,
+                    $status['range'] ?: '(unmerged)',
+                    $status['is_anchor'] ? 'YES' : 'NO!',
                     var_export($cell->getValue(), true),
                     $cell->isFormula() ? 'YES' : 'no'
                 );
+                if (!$status['is_anchor']) {
+                    $anchorMismatches++;
+                }
             }
             continue;
         }
-        $coord = $cfg['cell'];
-        $cell  = $ws->getCell($coord);
+        $coord  = $cfg['cell'];
+        $cell   = $ws->getCell($coord);
+        $status = inspectMergedAnchorStatus($ws, $coord);
+        if (!$status['is_anchor']) {
+            $anchorMismatches++;
+        }
         echo sprintf(
-            "    - %-28s -> %-5s | Current: %-25s | IsFormula: %s | Status: %s\n",
+            "    - %-28s -> %-5s | Range: %-11s | AnchorOK: %-3s | Current: %-25s | IsFormula: %s\n",
             $field,
             $coord,
+            $status['range'] ?: '(unmerged)',
+            $status['is_anchor'] ? 'YES' : 'NO!',
             substr((string)var_export($cell->getValue(), true), 0, 25),
-            $cell->isFormula() ? 'YES (will preserve)' : 'no',
-            $cfg['verification'] ?? 'unknown'
+            $cell->isFormula() ? 'YES (preserved)' : 'no'
         );
     }
     echo "\n";
 }
 
+echo "Merged-anchor mismatches detected: {$anchorMismatches}\n";
 echo "Inspection complete.\n";

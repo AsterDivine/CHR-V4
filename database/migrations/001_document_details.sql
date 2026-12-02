@@ -1,11 +1,19 @@
 -- =============================================================================
--- CHR-CAR Centralized Procurement System - Non-Destructive Migration
+-- CHR-CAR Centralized Procurement System - Active Non-Destructive Migration
 -- File: database/migrations/001_document_details.sql
 -- =============================================================================
+-- ACTIVE SOURCE TABLE:
+-- `procurement_document_details` is the sole active table for BURS and DV
+-- document details across the entire application. It supersedes the earlier
+-- legacy migration `001_create_procurement_vouchers.sql` (`procurement_vouchers`).
+-- If an older database already has rows in `procurement_vouchers`, run
+-- `003_migrate_legacy_vouchers_to_document_details.sql` after this file to
+-- copy those records non-destructively without deleting any existing data.
+--
 -- PURPOSE:
 -- Extends the existing `chr_procurement` MySQL database to support the CHR
 -- BURS (Budget Utilization Request and Status) and DV (Disbursement Voucher)
--- template (`BURs and DV.csv` / Excel workbook with BURs, DV, and hidden
+-- template (`templates/BURs_and_DV.xlsx` workbook with BURs, DV, and hidden
 -- Copy of Form Responses 1 worksheets).
 --
 -- MASTER-DETAIL DESIGN:

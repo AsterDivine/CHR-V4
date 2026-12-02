@@ -438,4 +438,53 @@ export async function downloadProcurementExcel({
   };
 }
 
+/**
+ * Runs deterministic, rule-based Automated Validation against live MySQL data
+ * for a specific procurement and its related BURS/DV document details.
+ *
+ * Used by: ProcurementValidation.jsx (in ProcurementDetails.jsx and ExportProcurement.jsx).
+ * Connects to: Endpoint /api/procurements/validate_procurement.php
+ * Database tables affected: Read-only SELECT on 'procurements', 'bids',
+ * 'transaction_history', and 'procurement_document_details'.
+ *
+ * @param {number|string} procurementId   - Procurement primary key ID in MySQL.
+ * @param {'general'|'burs'|'dv'|'combined_burs_dv'} [documentContext='general'] - Validation scope.
+ * @returns {Promise<object>} Structured Automated Validation report.
+ */
+export async function validateProcurement(procurementId, documentContext = 'general') {
+  const params = new URLSearchParams({
+    procurement_id: String(procurementId),
+    document_context: String(documentContext || 'general'),
+  });
+  return sendRequest(`/procurements/validate_procurement.php?${params.toString()}`);
+}
+
+/**
+ * Initiates an on-demand AI-assisted advisory review via the PHP Gemini proxy
+ * endpoint. Strictly triggered by an explicit user click (never on page load).
+ * The PHP server reads live MySQL records, runs deterministic validation,
+ * strips PII/confidential fields, calls Google Gemini via PHP cURL, and returns
+ * structured JSON without modifying any official database tables.
+ *
+ * Used by: AiAssistancePanel.jsx (in ProcurementDetails.jsx and ExportProcurement.jsx).
+ * Connects to: Endpoint POST /api/procurements/ai_review.php
+ * Database tables affected: Read-only SELECT on 'procurements', 'bids',
+ * 'transaction_history', and 'procurement_document_details'. Never writes AI data.
+ *
+ * @param {number|string} procurementId   - Procurement primary key ID in MySQL.
+ * @param {'general'|'burs'|'dv'|'combined_burs_dv'} [documentContext='general'] - Review scope.
+ * @returns {Promise<object>} Structured AI advisory review payload.
+ */
+export async function analyzeProcurement(procurementId, documentContext = 'general') {
+  return sendRequest('/procurements/ai_review.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      procurement_id: Number(procurementId),
+      document_context: String(documentContext || 'general'),
+    }),
+  });
+}
+
+
 

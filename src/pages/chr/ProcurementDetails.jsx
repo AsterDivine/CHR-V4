@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { loadProcurementDetails, updateProcurementStatus, selectWinningBid } from '../../services/api.js';
+import ProcurementValidation from '../../components/ProcurementValidation.jsx';
+import AiAssistancePanel from '../../components/AiAssistancePanel.jsx';
 
 /**
  *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
@@ -63,15 +65,17 @@ export default function ProcurementDetails() {
   const [targetStatus, setTargetStatus] = useState('');
   const [transitionRemarks, setTransitionRemarks] = useState('');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  // Incremented after status updates or winning bid awards so Automated Validation re-checks MySQL
+  const [validationRefreshKey, setValidationRefreshKey] = useState(0);
 
-  //Fetches the complete procurement record with items, bids, and history from the PHP backend.
-
+  // Fetches the complete procurement record with items, bids, and history from the PHP backend.
   const loadDetails = async () => {
     try {
       const data = await loadProcurementDetails(id);
       setProcurement(data);
       setTargetStage(data.current_stage || STATUTORY_STAGES[0]);
       setTargetStatus(data.status || 'Draft');
+      setValidationRefreshKey((prev) => prev + 1);
     } catch (err) {
       setErrorMessage('Failed to load procurement details: ' + err.message);
     } finally {
@@ -272,6 +276,24 @@ export default function ProcurementDetails() {
           </div>
         </div>
       </section>
+
+      {/* Automated Procurement Validation (Deterministic Rule-Based Checks — Not Artificial Intelligence) */}
+      <ProcurementValidation
+        procurementId={procurement.id}
+        documentContext="general"
+        refreshKey={validationRefreshKey}
+        headingId="procurement-automated-validation-heading"
+        sectionTitle="Automated Procurement Validation"
+      />
+
+      {/* AI Assistance (On-Demand Google Gemini Advisory Review — Never Auto-Runs) */}
+      <AiAssistancePanel
+        procurementId={procurement.id}
+        referenceNo={procurement.reference_number || procurement.reference_no || ''}
+        documentContext="general"
+        headingId="procurement-ai-assistance-heading"
+        sectionTitle="AI Assistance"
+      />
 
       {/* Module 8: Procurement Status Tracker */}
       <section aria-labelledby="workflow-tracker-heading" style={{ marginBottom: '24px' }}>

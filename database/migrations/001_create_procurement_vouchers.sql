@@ -1,15 +1,26 @@
 -- =============================================================================
--- CHR-CAR Centralized Procurement System - Non-Destructive Migration 001
+-- CHR-CAR Centralized Procurement System - DEPRECATED Legacy Migration 001
 -- File: database/migrations/001_create_procurement_vouchers.sql
 -- =============================================================================
--- PURPOSE:
--- Adds a dedicated `procurement_vouchers` table to store CHR BURS (Budget
--- Utilization Request and Status) and DV (Disbursement Voucher) administrative
--- fields linked to existing records in `procurements`.
+-- STATUS: DEPRECATED / SUPERSEDED BY `database/migrations/001_document_details.sql`
+--
+-- ACTIVE TABLE RECONCILIATION:
+-- - `procurement_document_details` (created by `001_document_details.sql`) is
+--   the sole active source table used by all PHP API endpoints and Excel export
+--   scripts (`get_document_details.php`, `save_document_details.php`,
+--   `export_documents.php`, `validate_procurement.php`, `ai_review.php`).
+-- - DO NOT run this legacy file on new installations.
+-- - If an existing database already created `procurement_vouchers`, DO NOT drop
+--   or delete it; instead run:
+--       database/migrations/001_document_details.sql
+--       database/migrations/003_migrate_legacy_vouchers_to_document_details.sql
+--   to copy any existing legacy rows non-destructively into
+--   `procurement_document_details`.
 --
 -- SAFETY NOTE:
--- Does NOT drop, truncate, or modify any existing rows in `procurements`,
--- `bids`, or `transaction_history`.
+-- Retained solely for historical auditability. Does NOT drop, truncate, or
+-- modify any existing rows in `procurements`, `bids`, `transaction_history`,
+-- or `procurement_vouchers`.
 -- =============================================================================
 
 USE chr_procurement;

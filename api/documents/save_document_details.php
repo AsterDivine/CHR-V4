@@ -17,6 +17,11 @@
  * `UNIQUE (procurement_id)`. Authentication is temporarily excluded in this
  * local demonstration prototype.
  *
+ * ACTIVE SOURCE TABLE:
+ * Writes exclusively to `procurement_document_details` (created by
+ * `database/migrations/001_document_details.sql`), which supersedes the
+ * deprecated legacy `procurement_vouchers` table.
+ *
  * SAFETY & BUSINESS RULES:
  * - Allows incomplete drafts to be saved (optional fields are stored as NULL).
  * - Never invents official accounting codes, payment references, tax values,
