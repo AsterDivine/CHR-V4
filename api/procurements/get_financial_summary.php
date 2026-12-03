@@ -4,6 +4,10 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
+
+// Enforce CHR Personnel role for internal financial monitoring summary
+requireRole(CHR_ROLE_PERSONNEL);
 
 /**
  *Used by: React component SimpleFinancialMonitoring.jsx and CHRDashboard.jsx.

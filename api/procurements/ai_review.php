@@ -53,6 +53,7 @@ require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/gemini.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../helpers/procurement_validation.php';
 require_once __DIR__ . '/../helpers/gemini_client.php';
 require_once __DIR__ . '/../helpers/offline_demo_reviews.php';
@@ -61,6 +62,10 @@ require_once __DIR__ . '/../helpers/offline_demo_reviews.php';
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST to initiate AI-assisted procurement review.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token for Online AI and Offline Demo reviews
+requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  * Normalizes the requested operating mode to strictly 'online' or 'offline_demo'.

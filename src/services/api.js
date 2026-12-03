@@ -4,41 +4,89 @@ CENTRALIZED PROCUREMENT TRACKING AND FINANCIAL MONITORING SYSTEM (CHR-CAR)
 File: src/services/api.js
 =============================================================================
 
-Central API Service Layer for the 50% Working-System Prototype.
-- Handles all HTTP requests between the React frontend and pure PHP backend.
-- Uses the native browser fetch() API with standard JSON encoding.
-- Connects directly to PHP PDO endpoints (no fake offline mock data).
-
-NOTE FOR CAPSTONE DEFENSE:
-In this 50% prototype, authentication (login/registration/sessions) is temporarily
-out of scope. Requests do not require bearer tokens or session cookies.
+Central API Service Layer for the CHR-CAR Centralized Procurement System.
+- Handles all HTTP requests between the React frontend and plain PHP backend.
+- Uses native browser fetch() with `credentials: 'include'` so HttpOnly PHP
+  session cookies are transmitted across localhost:3000 -> localhost:8000.
+- Automatically sends the per-session `X-CSRF-Token` header (held strictly in
+  JavaScript memory, never localStorage) on state-changing requests.
  */
 
-// Base URL for the pure PHP backend.
-// As instructed: "Keep the API URLs flexible so the frontend can connect to:
-// • http://localhost:8000/api (built-in PHP development server: php -S localhost:8000)
-// • or http://localhost/chr-procurement-system/api (XAMPP / Apache)"
+// Base URL for the plain PHP backend (default: php -S localhost:8000)
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
-/**
- *Generic fetch wrapper for HTTP requests with automatic JSON parsing and error handling.
- *Used by: All export functions in api.js.
- *Connects to: PHP backend endpoints under /api/procurements/.
- *Database table affected: None (generic network transport layer).
+// In-memory CSRF token populated by /api/auth/login.php and /api/auth/me.php
+let currentCsrfToken = '';
+let unauthorizedHandler = null;
 
- *@param {string} endpoint - The relative API path (e.g., '/procurements/get_procurements.php').
- *@param {object} options  - Standard fetch options (method, headers, body).
- *@returns {Promise<any>} Parsed response data payload from PHP.
- *@throws {Error} Descriptive error on network failure or HTTP non-2xx status.
+/**
+ * Registers a callback invoked whenever a protected API request receives
+ * HTTP 401 Unauthorized (indicating the PHP session expired or was terminated).
+ *
+ * @param {(() => void)|null} handler
+ * @returns {void}
+ */
+export function registerUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
+
+/**
+ * Returns the active per-session CSRF token stored in memory.
+ *
+ * @returns {string}
+ */
+export function getStoredCsrfToken() {
+  return currentCsrfToken;
+}
+
+/**
+ * Updates the active per-session CSRF token stored in memory.
+ *
+ * @param {string} token
+ * @returns {void}
+ */
+export function setStoredCsrfToken(token) {
+  currentCsrfToken = typeof token === 'string' ? token.trim() : '';
+}
+
+/**
+ * Clears the in-memory CSRF token (e.g., on logout or session expiry).
+ *
+ * @returns {void}
+ */
+export function clearStoredCsrfToken() {
+  currentCsrfToken = '';
+}
+
+/**
+ * Generic fetch wrapper for HTTP requests with PHP session cookie support,
+ * automatic CSRF header attachment on state-changing methods, JSON parsing,
+ * and structured error handling.
+ *
+ * @param {string} endpoint - The relative API path (e.g., '/procurements/get_procurements.php').
+ * @param {RequestInit} [options={}] - Standard fetch options (method, headers, body).
+ * @param {boolean} [returnFullEnvelope=false] - When true, returns `{ success, message, data }`.
+ * @returns {Promise<any>} Parsed response data payload from PHP.
+ * @throws {Error} Descriptive error on network failure or HTTP non-2xx status.
  */
 async function sendRequest(endpoint, options = {}, returnFullEnvelope = false) {
   const url = `${API_BASE_URL}${endpoint}`;
+  const method = String(options.method || 'GET').toUpperCase();
+  const isStateChanging = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+
+  const requestHeaders = {
+    Accept: 'application/json',
+    ...(options.headers || {}),
+  };
+
+  if (isStateChanging && currentCsrfToken) {
+    requestHeaders['X-CSRF-Token'] = currentCsrfToken;
+  }
+
   const config = {
     ...options,
-    headers: {
-      Accept: 'application/json',
-      ...options.headers,
-    },
+    credentials: 'include',
+    headers: requestHeaders,
   };
 
   let response;
@@ -47,7 +95,7 @@ async function sendRequest(endpoint, options = {}, returnFullEnvelope = false) {
   } catch (netErr) {
     // Network level error (e.g. backend server is not running or CORS blocked)
     const connError = new Error(
-      `Cannot connect to PHP backend at ${url}. Please verify that the PHP development server is running (e.g. 'php -S localhost:8000' or XAMPP Apache) and MySQL is active.`
+      `Cannot connect to PHP backend at ${url}. Please verify that the PHP development server is running (e.g. 'php -S localhost:8000') and MySQL is active.`
     );
     connError.original = netErr;
     throw connError;
@@ -61,6 +109,16 @@ async function sendRequest(endpoint, options = {}, returnFullEnvelope = false) {
   }
 
   if (!response.ok || data.success === false) {
+    // If a protected endpoint returns 401, clear in-memory CSRF and notify AuthContext
+    const isAuthProbeOrLogin =
+      endpoint.startsWith('/auth/login.php') || endpoint.startsWith('/auth/me.php');
+    if (response.status === 401 && !isAuthProbeOrLogin) {
+      clearStoredCsrfToken();
+      if (unauthorizedHandler) {
+        unauthorizedHandler();
+      }
+    }
+
     const errorMsg = data.message || `HTTP error ${response.status}`;
     const error = new Error(errorMsg);
     error.status = response.status;
@@ -68,11 +126,69 @@ async function sendRequest(endpoint, options = {}, returnFullEnvelope = false) {
     throw error;
   }
 
+  // Synchronize CSRF token whenever an auth endpoint issues/rotates one
+  if (data?.data && typeof data.data.csrf_token === 'string') {
+    setStoredCsrfToken(data.data.csrf_token);
+  }
+
   if (returnFullEnvelope) {
     return data;
   }
 
   return data.data;
+}
+
+/**
+ * Authenticates a user against MySQL using their assigned User ID and Password.
+ * The PHP backend establishes an HttpOnly PHP session and returns the user's
+ * authoritative role (`chr_personnel` or `bidder`) and CSRF token.
+ *
+ * Connects to: POST /api/auth/login.php
+ * Database table affected: Read-only SELECT on `users`.
+ *
+ * @param {string} userId
+ * @param {string} password
+ * @returns {Promise<{ user: object, csrf_token: string }>}
+ */
+export async function loginUser(userId, password) {
+  return sendRequest('/auth/login.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      user_id: String(userId || '').trim(),
+      password: String(password || ''),
+    }),
+  });
+}
+
+/**
+ * Logs out the currently authenticated user and destroys the PHP session cookie.
+ *
+ * Connects to: POST /api/auth/logout.php
+ *
+ * @returns {Promise<{ authenticated: boolean }>}
+ */
+export async function logoutUser() {
+  const data = await sendRequest('/auth/logout.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  clearStoredCsrfToken();
+  return data;
+}
+
+/**
+ * Retrieves the currently authenticated user profile and CSRF token from the
+ * active PHP session. Throws HTTP 401 error when no active session exists.
+ *
+ * Connects to: GET /api/auth/me.php
+ * Database table affected: Read-only SELECT on `users`.
+ *
+ * @returns {Promise<{ user: object, csrf_token: string }>}
+ */
+export async function fetchCurrentUser() {
+  return sendRequest('/auth/me.php', { method: 'GET' });
 }
 
 /**
@@ -179,12 +295,13 @@ export async function updateProcurementStatus(payload) {
 }
 
 /**
- *Submits an official price quotation from a prospective supplier/bidder without login.
+ *Submits an official price quotation for an authenticated bidder account.
+ *Bidder identity (user_id, bidder_name, company_name) is derived server-side from the PHP session.
  *Used by: BidderQuotationForm.jsx.
  *Connects to: Endpoint /api/procurements/create_bid.php
- *Database tables affected: Writes to 'bids' and 'transaction_history'. Reads from 'procurements'.
+ *Database tables affected: Writes to 'bids' and 'transaction_history'. Reads from 'procurements' and 'users'.
 
- *@param {object} payload - Bidder details (company name, contact, email) and bid_amount.
+ *@param {object} payload - Quotation details (procurement_id, bid_amount, remarks).
  *@returns {Promise<object>} Result containing the new bid_id.
  */
 export async function submitBidQuotation(payload) {
@@ -361,6 +478,7 @@ export async function downloadProcurementExcel({
   try {
     response = await fetch(url, {
       method: 'GET',
+      credentials: 'include',
       headers: {
         Accept:
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',

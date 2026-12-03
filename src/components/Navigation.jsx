@@ -1,51 +1,41 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { ROLE_CHR_PERSONNEL, ROLE_BIDDER, getRoleDisplayLabel } from '../utils/auth.js';
 
 /**
- *Determines whether the current route belongs to the CHR Personnel module.
- *Used by: Navigation component to highlight the active prototype view mode.
- *Connects to: Browser URL route via React Router useLocation().
- *Database table affected: None (UI routing state helper).
-
- *@param {string} pathname - Current window pathname.
- *@returns {boolean} True if on a CHR route.
- */
-function isChrRoute(pathname) {
-  return pathname.startsWith('/chr');
-}
-
-/**
-Navigation Component
-Provides semantic HTML5 header, navigation bar, and sidebar for the 50% prototype.
-Features an instant prototype role switcher allowing evaluators to toggle between
-CHR Personnel pages and Bidder pages without authentication or sessions.
-
-Scope notice displayed prominently:
-"Prototype only — authentication and final access control will be implemented in a later development stage."
-
-Used by: App.jsx as the primary application layout wrapper.
-Connects to: Client-side routing.
-Database table affected: None.
+ * Navigation Component
+ * Provides the semantic HTML5 masthead, role-scoped sidebar navigation,
+ * authenticated account header, and logout control for the CHR-CAR system.
+ *
+ * ACCESS CONTROL DESIGN:
+ * - Displays ONLY links authorized for the authenticated user's MySQL-assigned role:
+ *   - `chr_personnel` -> CHR Personnel navigation links only
+ *   - `bidder`        -> Bidder / Supplier navigation links only
+ * - Contains ZERO manual role switcher controls.
+ *
+ * Used by: App.jsx inside RoleProtectedLayout.
  */
 export default function Navigation({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const activeChr = isChrRoute(location.pathname);
-  const isHome = location.pathname === '/';
+  const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const isChrPersonnel = user?.role === ROLE_CHR_PERSONNEL;
+  const isBidder = user?.role === ROLE_BIDDER;
+  const roleLabel = getRoleDisplayLabel(user?.role);
 
   /**
-  Switches the active prototype view between CHR Personnel and Bidder modules.
-  Used by: Prototype switcher buttons in the header banner.
-  Connects to: React Router navigate().
-  Database table affected: None.
-  
-  *@param {string} role - Target view ('chr' or 'bidder').
+   * Ends the active PHP session via `/api/auth/logout.php` and returns to `/login`.
    */
-  const switchPrototypeView = (role) => {
-    if (role === 'chr') {
-      navigate('/chr/dashboard');
-    } else {
-      navigate('/bidder/opportunities');
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+      navigate('/login', { replace: true });
     }
   };
 
@@ -58,47 +48,9 @@ export default function Navigation({ children }) {
         </div>
         <div>
           <span style={{ marginRight: '16px', opacity: 0.9 }}>Cordillera Administrative Region</span>
-          <span style={{ opacity: 0.8 }}>Procurement Unit &bull; 50% Prototype Submission</span>
+          <span style={{ opacity: 0.85 }}>Procurement &amp; Finance Portal</span>
         </div>
       </header>
-
-      {/* MANDATORY PROTOTYPE ACCESS CONTROL NOTICE BANNER */}
-      <section
-        role="region"
-        aria-label="Capstone Prototype Scope Notice"
-        className="no-print"
-        style={{
-          backgroundColor: '#eff6ff',
-          borderBottom: '1px solid #bfdbfe',
-          padding: '8px 20px',
-          fontSize: '12.5px',
-          color: '#1e3a8a',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => switchPrototypeView('chr')}
-            className={`btn btn-sm ${activeChr ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '4px 12px', fontSize: '12px' }}
-          >
-            Open CHR Personnel View
-          </button>
-          <button
-            type="button"
-            onClick={() => switchPrototypeView('bidder')}
-            className={`btn btn-sm ${!activeChr && !isHome ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '4px 12px', fontSize: '12px' }}
-          >
-            Open Bidder View
-          </button>
-        </div>
-      </section>
 
       <div className="app-container">
         {/* Semantic Sidebar Navigation */}
@@ -112,21 +64,11 @@ export default function Navigation({ children }) {
             </div>
           </div>
 
-          {/* Navigation Links */}
+          {/* Role-Scoped Navigation Links (no manual role switcher) */}
           <nav className="sidebar-nav" aria-label="Portal Navigation Links">
-            <div className="nav-section-title">Navigation</div>
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            >
-              &#8962; Home / Overview
-            </NavLink>
-
-            {/* CHR Links if on CHR or Home */}
-            {(activeChr || isHome) && (
+            {isChrPersonnel && (
               <>
-                <div className="nav-section-title" style={{ marginTop: '14px' }}>CHR Personnel</div>
+                <div className="nav-section-title">CHR Personnel</div>
                 <NavLink
                   to="/chr/dashboard"
                   className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
@@ -173,10 +115,9 @@ export default function Navigation({ children }) {
               </>
             )}
 
-            {/* Bidder Links */}
-            {(!activeChr || isHome) && (
+            {isBidder && (
               <>
-                <div className="nav-section-title" style={{ marginTop: '14px' }}>Bidder / Supplier</div>
+                <div className="nav-section-title">Bidder / Supplier</div>
                 <NavLink
                   to="/bidder/opportunities"
                   className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
@@ -197,47 +138,24 @@ export default function Navigation({ children }) {
                 </NavLink>
               </>
             )}
-
-            {/* Quick Switch Buttons */}
-            <div className="nav-section-title" style={{ marginTop: '20px' }}>Role Switcher</div>
-            {activeChr ? (
-              <button
-                type="button"
-                onClick={() => switchPrototypeView('bidder')}
-                className="sidebar-link"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  width: '100%',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  color: '#a7f3d0',
-                }}
-              >
-                Switch to Bidder View &rarr;
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => switchPrototypeView('chr')}
-                className="sidebar-link"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  width: '100%',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  color: '#a7f3d0',
-                }}
-              >
-                Switch to CHR View &rarr;
-              </button>
-            )}
           </nav>
 
-          {/* Prototype Footer Inside Sidebar */}
+          {/* Signed-in Account Footer Inside Sidebar */}
           <div className="sidebar-footer">
-            <div style={{ fontWeight: 600, color: '#f8fafc' }}>CHR-CAR Capstone</div>
+            <div className="sidebar-account-name">{user?.full_name || 'Authenticated User'}</div>
+            <div className="sidebar-account-role">{roleLabel}</div>
+            <div className="sidebar-account-meta">
+              ID: {user?.user_id || '—'}
+              {isBidder && user?.company_name ? ` • ${user.company_name}` : ''}
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="sidebar-logout-btn no-print"
+            >
+              {loggingOut ? 'Signing Out...' : 'Sign Out'}
+            </button>
           </div>
         </aside>
 
@@ -249,19 +167,29 @@ export default function Navigation({ children }) {
               <h2>Centralized Procurement Tracking and Financial Monitoring System</h2>
               <p>Commission on Human Rights &mdash; Cordillera Administrative Region (CHR-CAR)</p>
             </div>
-            <div className="header-controls">
+            <div className="header-controls auth-header-controls no-print">
+              <div className="auth-user-summary">
+                <span className="auth-user-name">{user?.full_name}</span>
+                <span className="auth-user-id">
+                  {user?.user_id}
+                  {isBidder && user?.company_name ? ` — ${user.company_name}` : ''}
+                </span>
+              </div>
               <span
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '4px',
-                  backgroundColor: isHome ? '#475569' : activeChr ? 'var(--color-primary)' : '#b45309',
-                  color: '#ffffff',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                }}
+                className={`auth-role-badge ${
+                  isChrPersonnel ? 'auth-role-badge-chr' : 'auth-role-badge-bidder'
+                }`}
               >
-                {isHome ? 'Overview / Home' : activeChr ? 'Active: CHR Personnel' : 'Active: Bidder / Supplier'}
+                {roleLabel}
               </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="btn btn-secondary btn-sm auth-logout-btn"
+              >
+                {loggingOut ? 'Signing Out...' : 'Log Out'}
+              </button>
             </div>
           </header>
 

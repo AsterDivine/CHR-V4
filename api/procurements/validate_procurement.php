@@ -29,12 +29,16 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../helpers/procurement_validation.php';
 
 // Enforce GET method for read-only validation
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'GET') {
     sendError('Method not allowed. Use GET to run automated procurement validation.', null, 405);
 }
+
+// Enforce CHR Personnel role for automated procurement validation
+requireRole(CHR_ROLE_PERSONNEL);
 
 /**
  * Checks whether a given table exists in the currently selected MySQL schema.

@@ -3,11 +3,16 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 
-// Accept only post requests
+// Accept only POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token before awarding a bid
+$authUser = requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  *Marks a bid as selected, sets awarded financials, and logs the award event.
@@ -113,9 +118,9 @@ function selectWinningBid($conn, $data) {
         $updateProcStmt->execute();
         $updateProcStmt->close();
 
-        //Audit log remarks
+        // Audit log remarks with authenticated CHR Personnel attribution
         $winnerCompany = !empty($record['company_name']) ? $record['company_name'] : $record['bidder_name'];
-        $awardNotes = !empty($remarks)
+        $baseAwardNotes = !empty($remarks)
             ? $remarks
             : sprintf(
                 'Selected "%s" as winning quotation at PHP %s. Realized procurement savings: PHP %s.',
@@ -123,6 +128,7 @@ function selectWinningBid($conn, $data) {
                 number_format($awardedAmount, 2),
                 number_format($savings, 2)
             );
+        $awardNotes = appendAuditActorToRemarks($baseAwardNotes, getAuthenticatedUser($conn));
 
         // Inserts the award event into the transaction_history table
         $histStmt = $conn->prepare('
@@ -159,7 +165,8 @@ function selectWinningBid($conn, $data) {
         ];
     } catch (Exception $e) {
         $conn->rollback();
-        sendError('Failed to record winning bid award: ' . $e->getMessage(), null, 500);
+        error_log('select_bid failed: ' . $e->getMessage());
+        sendError('Failed to record winning bid award. Please try again.', null, 500);
     }
 }
 

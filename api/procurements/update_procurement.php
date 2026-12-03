@@ -8,11 +8,16 @@ React Edit Form (ProcurementForm.jsx) -> POST JSON -> update_procurement.php
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 
-// Accept only post requests
+// Accept only POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token before processing update
+$authUser = requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  *@param array $data Raw json or post form data from React.
@@ -193,8 +198,9 @@ function updateProcurementRecord($conn, $data) {
         }
         $updateStmt->close();
 
-        //Add a history entry into `transaction_history`
+        // Add a history entry into `transaction_history` with authenticated actor attribution
         $action = 'Procurement record updated';
+        $attributedRemarks = appendAuditActorToRemarks($audit['remarks'], getAuthenticatedUser($conn));
         $histStmt = $conn->prepare('
             INSERT INTO transaction_history (
                 procurement_id,
@@ -215,7 +221,7 @@ function updateProcurementRecord($conn, $data) {
             $action,
             $audit['old_value'],
             $audit['new_value'],
-            $audit['remarks']
+            $attributedRemarks
         );
         if (!$histStmt->execute()) {
             throw new Exception('SQL execute failed for history: ' . $histStmt->error);

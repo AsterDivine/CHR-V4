@@ -42,6 +42,7 @@ ob_start();
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../helpers/audit.php';
 require_once __DIR__ . '/template_mapping.php';
 
@@ -59,6 +60,9 @@ function sendExportJsonError($message, $data = null, $statusCode = 400) {
     }
     sendError($message, $data, $statusCode);
 }
+
+// Enforce CHR Personnel role via reusable auth helper (automatically clears OB on 401/403)
+$exportAuthUser = requireRole(CHR_ROLE_PERSONNEL);
 
 // Allow GET requests only (OPTIONS preflight is already handled in cors.php)
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'GET') {

@@ -3,11 +3,16 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 
-// Accept only post requests
+// Accept only POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token before changing procurement status
+$authUser = requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  *Transitions the procurement status and records the audit history.
@@ -39,9 +44,17 @@ function updateProcurementStatusAndStage($conn, $data) {
         sendError('Procurement record not found.', null, 404);
     }
 
+    $allowedStatuses = ['Open', 'For Evaluation', 'Awarded', 'In Progress', 'Completed'];
     $oldStatus = $procurement['status'];
     $newStatus = !empty($status) ? $status : $oldStatus;
 
+    if (!in_array($newStatus, $allowedStatuses, true)) {
+        sendError(
+            'Invalid status selected. Allowed values: Open, For Evaluation, Awarded, In Progress, Completed.',
+            null,
+            422
+        );
+    }
 
     $conn->begin_transaction();
 
@@ -61,7 +74,10 @@ function updateProcurementStatusAndStage($conn, $data) {
         $updateStmt->close();
 
         $action = 'Status Changed';
-        $histRemarks = !empty($remarks) ? $remarks : sprintf('Status updated from "%s" to "%s".', $oldStatus, $newStatus);
+        $baseRemarks = !empty($remarks)
+            ? $remarks
+            : sprintf('Status updated from "%s" to "%s".', $oldStatus, $newStatus);
+        $histRemarks = appendAuditActorToRemarks($baseRemarks, getAuthenticatedUser($conn));
 
         $histStmt = $conn->prepare('
             INSERT INTO transaction_history (
@@ -83,7 +99,8 @@ function updateProcurementStatusAndStage($conn, $data) {
         $conn->commit();
     } catch (Exception $e) {
         $conn->rollback();
-        sendError('Failed to update procurement status: ' . $e->getMessage(), null, 500);
+        error_log('update_status failed: ' . $e->getMessage());
+        sendError('Failed to update procurement status. Please try again.', null, 500);
     }
 }
 

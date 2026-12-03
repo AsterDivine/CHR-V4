@@ -187,3 +187,102 @@ All frontend styling, typography, icons, and scripts are 100% local (zero extern
    - **Outdated Detection Test**: Edit the ABC or awarded amount on one of the demo records, return to **Offline Demo** mode, reload the review, and confirm the **"Saved Demonstration Review Is Outdated"** warning banner appears.
    - **Unmatched Record Test**: Open an existing non-demo procurement (e.g., `CHR-CAR-2024-001` or a newly created record), switch to **Offline Demo**, click **Load Offline Demo Review**, and confirm ONLY live **Rule-Based Automated Validation** results appear with no borrowed sample AI text.
 
+---
+
+## 9. Login, Authentication, and Role-Based Access Control (Offline Native PHP Sessions)
+
+The system enforces authentication using **native PHP sessions** (`CHR_CAR_SESSION`, `HttpOnly`, `SameSite=Lax`, automatic `Secure` on HTTPS), **MySQLi prepared statements**, **`password_hash()` / `password_verify()`**, per-session **CSRF tokens (`X-CSRF-Token`)**, and failed-login rate limiting — with **zero external auth dependencies** so login works 100% offline.
+
+### Supported User Roles (Strictly Two)
+1. **`chr_personnel`** — Full access to CHR Personnel pages and endpoints (Dashboard, Procurement Records, Create/Edit Procurement, Bids Evaluation, Financial Monitoring, Transaction History, Automated Validation, Online/Offline AI Review, and BURS/DV Excel Export).
+2. **`bidder`** — Scoped access to Bidder pages and endpoints only (Open Opportunities, Submit Quotation linked to their account's `bids.user_id`, and My Submitted Quotations showing strictly their own account's bids).
+
+Users log in with their **User ID** and **Password** only. The system reads their assigned role directly from the MySQL `users` table and routes them automatically — manual role selection and role switching are disabled.
+
+### Step 1: Apply Non-Destructive Database Migration (`004`)
+Run the non-destructive migration to create the `users` table and add the nullable `bids.user_id` foreign key (existing historical bids remain untouched with `user_id = NULL`):
+
+```bash
+mysql -u root -p chr_procurement < database/migrations/004_create_users_and_bid_owner.sql
+```
+
+### Step 2: Create Local Accounts via CLI (No Hardcoded Passwords)
+Use the CLI-only helper script `scripts/create_demo_users.php` so passwords are entered interactively (or piped via `--password-stdin`) and hashed with `password_hash(..., PASSWORD_DEFAULT)`:
+
+```bash
+# Option A: Guided setup for a fictional demo set (1 CHR Personnel + 2 Bidders)
+php scripts/create_demo_users.php --demo-set
+
+# Option B: Create a single account interactively
+php scripts/create_demo_users.php
+
+# Option C: Non-interactive single account creation using stdin password
+printf '%s' 'YourChosenPassword' | php scripts/create_demo_users.php \
+  --user-id=CHR-001 \
+  --full-name="Maria Elena D. Santos" \
+  --role=chr_personnel \
+  --password-stdin
+```
+
+### Role-Based Access Control (RBAC) Endpoint Matrix
+Every HTTP endpoint enforces native PHP session authentication via reusable helpers in `api/helpers/auth.php` (`requireAuth()`, `requireRole()`, `requireCsrfToken()`), returning **HTTP 401** when unauthenticated and **HTTP 403** when unauthorized or missing a valid CSRF token:
+
+| Endpoint | Method | Permitted Role(s) | CSRF Required | Server-Side Data & Audit Behavior |
+| --- | --- | --- | --- | --- |
+| `/api/auth/login.php` | `POST` | Public (rate-limited) | No | Verifies `user_id` + `password_verify()`, checks `is_active = 1`, regenerates session ID, returns safe profile + `csrf_token`. |
+| `/api/auth/logout.php` | `POST` | Authenticated | Yes (when logged in) | Destroys PHP session and invalidates cookie. |
+| `/api/auth/me.php` | `GET` | Authenticated | No | Re-verifies active account in MySQL; returns profile + `csrf_token` or HTTP `401`. |
+| `/api/procurements/get_dashboard_summary.php` | `GET` | `chr_personnel` | No | Internal KPI totals & recent logs. |
+| `/api/procurements/get_financial_summary.php` | `GET` | `chr_personnel` | No | Internal financial ledger & savings totals. |
+| `/api/procurements/get_history.php` | `GET` | `chr_personnel` | No | Full internal `transaction_history` audit trail. |
+| `/api/procurements/create_procurement.php` | `POST` | `chr_personnel` | Yes | Creates procurement & logs actor (`[Actor: Full Name \| ID \| Role]`). |
+| `/api/procurements/update_procurement.php` | `POST` | `chr_personnel` | Yes | Updates procurement & logs actor in `transaction_history`. |
+| `/api/procurements/update_status.php` | `POST` | `chr_personnel` | Yes | Validates status allowlist, updates status & logs actor. |
+| `/api/procurements/select_bid.php` | `POST` | `chr_personnel` | Yes | Awards winning bid, computes savings & logs actor. |
+| `/api/procurements/validate_procurement.php` | `GET` | `chr_personnel` | No | Automated deterministic PHP/MySQL validation checks. |
+| `/api/procurements/ai_review.php` | `POST` | `chr_personnel` | Yes | Protects **both** Online Gemini AI and Offline AI Demo Mode. |
+| `/api/documents/get_document_details.php` | `GET` | `chr_personnel` | No | Reads BURS/DV draft fields. |
+| `/api/documents/save_document_details.php` | `POST` | `chr_personnel` | Yes | Saves BURS/DV draft & logs actor via `audit.php`. |
+| `/api/documents/export_documents.php` | `GET` | `chr_personnel` | No | Streams populated BURS/DV `.xlsx` & logs actor via `audit.php`. |
+| `/api/procurements/get_procurements.php` | `GET` | `chr_personnel`, `bidder` | No | `bidder` receives **only** minimal public fields for Open procurements (`budget_source`, `awarded_amount`, `savings`, `total_bids`, `awarded_bidder_name` are excluded at SQL level). |
+| `/api/procurements/get_procurement.php` | `GET` | `chr_personnel`, `bidder` | No | `bidder` receives minimal public fields for Open opportunities only (non-Open returns HTTP `403`; bids, history, and internal financials are never queried or sent). |
+| `/api/procurements/get_bids.php` | `GET` | `chr_personnel`, `bidder` | No | `bidder` is strictly filtered via prepared statement `WHERE b.user_id = ?` (authenticated session ID); internal `potential_savings`, other bidders' bids, and historical `NULL` bids are excluded. |
+| `/api/procurements/create_bid.php` | `POST` | `bidder` | Yes | Derives `user_id`, `bidder_name`, and `company_name` **strictly from the PHP session / MySQL `users` table** (ignoring spoofed client identity fields) and logs actor in `transaction_history`. |
+
+### Step 3: Local Authorization & Bypass Testing (PHP + MySQL)
+After starting MySQL, `php -S localhost:8000`, and `npm run dev`:
+
+1. **Unauthenticated API Check (expect HTTP `401`)**:
+   ```bash
+   curl -i http://localhost:8000/api/procurements/get_dashboard_summary.php
+   curl -i http://localhost:8000/api/documents/export_documents.php?procurement_id=1
+   ```
+2. **Bidder Cross-Role & CSRF Bypass Check (expect HTTP `403`)**:
+   ```bash
+   # Sign in as a bidder and capture cookie jar
+   curl -i -c /tmp/bidder.cookies -X POST http://localhost:8000/api/auth/login.php \
+     -H "Content-Type: application/json" \
+     -d '{"user_id":"BID-001","password":"YOUR_BIDDER_PASSWORD"}'
+
+   # Verify bidder is blocked (HTTP 403) from CHR endpoints (financials, history, validation, AI, export)
+   curl -i -b /tmp/bidder.cookies http://localhost:8000/api/procurements/get_financial_summary.php
+   curl -i -b /tmp/bidder.cookies http://localhost:8000/api/procurements/get_history.php
+   curl -i -b /tmp/bidder.cookies http://localhost:8000/api/procurements/validate_procurement.php?procurement_id=1
+   curl -i -b /tmp/bidder.cookies -X POST http://localhost:8000/api/procurements/ai_review.php \
+     -H "Content-Type: application/json" -d '{"procurement_id":1,"mode":"offline_demo"}'
+
+   # Verify bidder gets ONLY minimal public Open opportunity fields (no budget_source/savings/awarded_amount)
+   curl -s -b /tmp/bidder.cookies http://localhost:8000/api/procurements/get_procurements.php
+
+   # Verify CSRF protection rejects POST without X-CSRF-Token (HTTP 403)
+   curl -i -b /tmp/bidder.cookies -X POST http://localhost:8000/api/procurements/create_bid.php \
+     -H "Content-Type: application/json" -d '{"procurement_id":1,"bid_amount":1000}'
+   ```
+3. **Audit Trail Verification**: Sign in as `chr_personnel`, update a procurement or award a bid, then open **Transaction History** (`/chr/history`) and confirm the new entry includes `[Actor: <Full Name> | ID: <user_id> | Role: chr_personnel]` while earlier historical rows remain untouched.
+
+### Known Security Limitations (Local Development Prototype)
+- **Built-in PHP dev server static file serving**: Running `php -S localhost:8000` from the project root serves static files directly, meaning files inside the repo such as `api/data/offline_demo_ai_reviews.json` or `templates/BURs_and_DV.xlsx` could be fetched directly by path unless a production web server (or PHP router script) blocks direct access to non-public directories.
+- **Local HTTP transport**: Session cookies set `HttpOnly=true` and `SameSite=Lax`, and automatically enable `Secure=true` when HTTPS is detected (`HTTPS` or `X-Forwarded-Proto: https`). On plain local `http://localhost`, traffic is unencrypted until deployed behind TLS/HTTPS.
+- **Single-node rate limiter**: Failed-login throttling uses a local temp JSON file (`sys_get_temp_dir()`), which is suitable for single-host local capstone use but should be moved to MySQL or Redis in multi-server production deployments.
+- **Account administration**: Account creation, password rotation, and deactivation are intentionally CLI/database-only (`scripts/create_demo_users.php` / MySQL) with no self-service password reset flow.
+

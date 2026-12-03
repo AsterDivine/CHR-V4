@@ -37,12 +37,17 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 require_once __DIR__ . '/../helpers/audit.php';
 
 // Accept POST requests only
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token before modifying BURS/DV drafts
+requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  * Checks whether the `procurement_document_details` migration table exists.

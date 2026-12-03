@@ -3,11 +3,16 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 
-// Accept only post requests
+// Accept only POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendError('Method not allowed. Use POST.', null, 405);
 }
+
+// Enforce CHR Personnel role and CSRF token before processing write request
+$authUser = requireRole(CHR_ROLE_PERSONNEL);
+requireCsrfToken();
 
 /**
  *@param array $data Raw decoded JSON or $_POST payload from the client.
@@ -147,12 +152,15 @@ function createProcurementRecord($conn, $validData) {
         $newProcurementId = (int)$conn->insert_id;
         $stmt->close();
 
-        // Log initial creation into transaction_history
+        // Log initial creation into transaction_history with authenticated actor attribution
         $action = 'Procurement Created';
-        $remarks = sprintf(
-            'Procurement record "%s" (%s) created in CHR-CAR database.',
-            $validData['reference_no'],
-            $validData['title']
+        $remarks = appendAuditActorToRemarks(
+            sprintf(
+                'Procurement record "%s" (%s) created in CHR-CAR database.',
+                $validData['reference_no'],
+                $validData['title']
+            ),
+            getAuthenticatedUser($conn)
         );
 
         $historyStmt = $conn->prepare('

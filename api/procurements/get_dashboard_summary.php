@@ -5,6 +5,10 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
+
+// Enforce CHR Personnel role for internal dashboard KPIs
+requireRole(CHR_ROLE_PERSONNEL);
 
 /**
  *@param mysqli $conn Active MySQLi database connection.

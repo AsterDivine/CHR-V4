@@ -33,11 +33,15 @@
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
+require_once __DIR__ . '/../helpers/auth.php';
 
 // Allow GET requests only
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'GET') {
     sendError('Method not allowed. Use GET.', null, 405);
 }
+
+// Enforce CHR Personnel role for official BURS/DV document details
+requireRole(CHR_ROLE_PERSONNEL);
 
 /**
  * Checks whether the `procurement_document_details` migration table exists.

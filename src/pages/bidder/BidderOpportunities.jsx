@@ -149,8 +149,7 @@ export default function BidderOpportunities() {
           color: '#166534',
         }}
       >
-        <strong>Supplier Notice:</strong> In this 50% prototype, prospective suppliers can submit official price quotations directly without account registration.
-        Select an open opportunity below to review technical specifications and submit your proposal.
+        <strong>Authenticated Bidder Portal:</strong> Select an open CHR-CAR opportunity below to review specifications and submit an official price quotation linked to your bidder account.
       </aside>
 
       {/* Search Filter Form */}

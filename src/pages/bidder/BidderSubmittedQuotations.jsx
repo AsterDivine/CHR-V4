@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { loadBids } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 /**
  *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
@@ -30,11 +31,13 @@ function formatCurrency(val) {
  */
 function getBidBadgeClass(status) {
   switch (status) {
+    case 'Selected':
     case 'Selected / Awarded':
       return 'badge badge-selected';
     case 'Under Review':
       return 'badge badge-review';
     case 'Disqualified / Rejected':
+    case 'Rejected':
       return 'badge badge-danger';
     case 'Submitted':
     default:
@@ -51,12 +54,13 @@ Connects to: /api/procurements/get_bids.php
 Database tables affected: Reads from 'bids' and 'procurements'.
  */
 export default function BidderSubmittedQuotations() {
+  const { user } = useAuth();
   const [bids, setBids] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   /**
-  Fetches all submitted quotations from the PHP backend.
+  Fetches submitted quotations linked strictly to the authenticated bidder account.
   Connects to: /api/procurements/get_bids.php
   Database tables affected: Reads from bids and procurements.
    */
@@ -83,10 +87,10 @@ export default function BidderSubmittedQuotations() {
       <header className="page-header">
         <div>
           <h1 id="submitted-quotations-heading" className="page-title">
-            Supplier Quotations Log
+            My Submitted Quotations
           </h1>
           <p className="page-subtitle">
-            Track submitted quotations, price proposals, and evaluation results in real-time
+            Showing quotations submitted under your account ({user?.company_name || user?.full_name || user?.user_id})
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -121,9 +125,9 @@ export default function BidderSubmittedQuotations() {
         </h2>
         <div className="gov-card">
           <header className="gov-card-header">
-            <h3>Registered Quotation Submissions ({bids.length})</h3>
+            <h3>My Quotation Submissions ({bids.length})</h3>
             <span style={{ fontSize: '12px', color: 'var(--color-text-subtle)' }}>
-              Connected to MySQL bids table &bull; Real-time status sync
+              Account-scoped records from MySQL &bull; Real-time BAC status sync
             </span>
           </header>
 
@@ -163,7 +167,7 @@ export default function BidderSubmittedQuotations() {
                           </div>
                         </td>
                         <td>
-                          <strong>{b.bidder_name}</strong>
+                          <strong>{b.company_name || b.bidder_name}</strong>
                           {b.remarks && (
                             <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', margin: '4px 0 0 0' }}>
                               &ldquo;{b.remarks}&rdquo;
@@ -171,10 +175,12 @@ export default function BidderSubmittedQuotations() {
                           )}
                         </td>
                         <td>
-                          <div>{b.representative_name}</div>
-                          <small style={{ color: 'var(--color-text-subtle)' }}>
-                            {b.contact_number} &bull; {b.email}
-                          </small>
+                          <div>{b.representative_name || b.bidder_name}</div>
+                          {(b.contact_number || b.email) && (
+                            <small style={{ color: 'var(--color-text-subtle)' }}>
+                              {[b.contact_number, b.email].filter(Boolean).join(' • ')}
+                            </small>
+                          )}
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           <strong style={{ fontSize: '14.5px' }}>

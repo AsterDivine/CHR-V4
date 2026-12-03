@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { API_BASE_URL } from '../../services/api.js';
+import { loadProcurements } from '../../services/api.js';
 
 /**
  *Currency Formatting Function
@@ -134,36 +134,19 @@ export default function ProcurementTable() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  //Retrieves all procurement records from MySQL through browser fetch() to the PHP endpoint, sorted newest records first.
+  // Retrieves all procurement records from MySQL via the authenticated API helper (with credentials: 'include').
   const fetchProcurementRecords = async () => {
     setLoading(true);
     setError(null);
 
-    const endpoint = `${API_BASE_URL}/procurements/get_procurements.php`;
-
     try {
-      const response = await fetch(endpoint, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
-      });
-
-      const payload = await response.json();
-
-      if (!response.ok || payload.success === false) {
-        throw new Error(payload.message || `HTTP error ${response.status}`);
-      }
-
-      const rows = Array.isArray(payload.data?.procurements)
-        ? payload.data.procurements
-        : [];
-      setProcurements(rows);
+      const rows = await loadProcurements();
+      setProcurements(Array.isArray(rows) ? rows : []);
     } catch (err) {
       setProcurements([]);
       setError(
         err.message ||
-          `Cannot connect to PHP backend at ${endpoint}. Please ensure PHP and MySQL are running.`
+          'Cannot connect to PHP backend. Please ensure PHP and MySQL are running.'
       );
     } finally {
       setLoading(false);

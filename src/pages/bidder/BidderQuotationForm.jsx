@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { loadProcurements, loadProcurementDetails, submitBidQuotation } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 /**
  *Formats a numeric value into Philippine Peso currency format (PHP #,##0.00).
@@ -22,8 +23,8 @@ function formatCurrency(val) {
 /**
 BidderQuotationForm Component
 Official supplier price quotation submission form for open CHR-CAR procurement notices.
-Allows suppliers to submit bids without requiring account registration or login.
-Captures company name, contact person, contact number, email, and proposed quotation amount.
+Requires an authenticated bidder session; bidder company and representative identity
+are derived server-side from the authenticated MySQL user account.
 Submits directly to the centralized MySQL bids table.
 Used by: App.jsx at route /bidder/submit-bid.
 Connects to: /api/procurements/create_bid.php
@@ -32,7 +33,11 @@ Database tables affected: Writes to 'bids' and 'transaction_history'.
 export default function BidderQuotationForm() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const preselectedProcId = searchParams.get('procurement_id') || '';
+
+  const registeredCompany = user?.company_name || user?.full_name || '';
+  const registeredRepresentative = user?.full_name || '';
 
   // Form State
   const [procurementList, setProcurementList] = useState([]);
@@ -40,8 +45,6 @@ export default function BidderQuotationForm() {
   const [selectedProcurement, setSelectedProcurement] = useState(null);
 
   const [formData, setFormData] = useState({
-    bidder_name: '',
-    representative_name: '',
     contact_number: '',
     email: '',
     bid_amount: '',
@@ -117,12 +120,6 @@ export default function BidderQuotationForm() {
       if (!selectedProcurementId) {
         throw new Error('Please select an open procurement project.');
       }
-      if (!formData.bidder_name.trim()) {
-        throw new Error('Supplier / Company Name is required.');
-      }
-      if (!formData.representative_name.trim()) {
-        throw new Error('Authorized Representative Name is required.');
-      }
       if (!formData.contact_number.trim()) {
         throw new Error('Contact Number is required.');
       }
@@ -133,18 +130,16 @@ export default function BidderQuotationForm() {
         throw new Error('Quotation Amount must be a positive number.');
       }
 
-      const company = formData.bidder_name.trim();
-      const rep = formData.representative_name.trim();
+      const contactLine = `Contact: ${formData.contact_number.trim()} | Email: ${formData.email.trim()}`;
+      const combinedRemarks = formData.remarks.trim()
+        ? `${formData.remarks.trim()} (${contactLine})`
+        : contactLine;
 
+      // Bidder identity (user_id, full_name, company_name) is enforced server-side from PHP session
       const payload = {
         procurement_id: Number(selectedProcurementId),
-        bidder_name: rep || company,
-        company_name: company || rep,
-        representative_name: rep,
-        contact_number: formData.contact_number.trim(),
-        email: formData.email.trim(),
         bid_amount: Number(formData.bid_amount),
-        remarks: formData.remarks.trim(),
+        remarks: combinedRemarks,
       };
 
       await submitBidQuotation(payload);
@@ -153,10 +148,8 @@ export default function BidderQuotationForm() {
         `Quotation successfully submitted for "${selectedProcurement?.reference_no || selectedProcurement?.reference_number}" at ${formatCurrency(payload.bid_amount)}!`
       );
 
-      // Reset quotation form fields
+      // Reset editable fields
       setFormData({
-        bidder_name: '',
-        representative_name: '',
         contact_number: '',
         email: '',
         bid_amount: '',
@@ -301,37 +294,40 @@ export default function BidderQuotationForm() {
           </legend>
 
           <div className="form-row">
-            {/* Bidder Company Name */}
+            {/* Bidder Company Name (Account-Verified, Server-Enforced) */}
             <div className="form-group">
               <label htmlFor="bidder_name" className="form-label">
-                Company / Supplier Name <span className="required">*</span>
+                Company / Supplier Name (Registered Account)
               </label>
               <input
                 id="bidder_name"
                 name="bidder_name"
                 type="text"
                 className="form-input"
-                placeholder="e.g. Northern Highlands General Merchandise"
-                value={formData.bidder_name}
-                onChange={handleInputChange}
-                required
+                value={registeredCompany}
+                readOnly
+                aria-readonly="true"
+                style={{ backgroundColor: '#f8fafc', color: 'var(--color-text-muted)' }}
               />
+              <span className="form-hint">
+                Automatically verified from your signed-in bidder account ({user?.user_id}).
+              </span>
             </div>
 
-            {/* Authorized Representative */}
+            {/* Authorized Representative (Account-Verified, Server-Enforced) */}
             <div className="form-group">
               <label htmlFor="representative_name" className="form-label">
-                Authorized Representative Name <span className="required">*</span>
+                Authorized Representative Name (Registered Account)
               </label>
               <input
                 id="representative_name"
                 name="representative_name"
                 type="text"
                 className="form-input"
-                placeholder="e.g. Juan C. Dela Cruz"
-                value={formData.representative_name}
-                onChange={handleInputChange}
-                required
+                value={registeredRepresentative}
+                readOnly
+                aria-readonly="true"
+                style={{ backgroundColor: '#f8fafc', color: 'var(--color-text-muted)' }}
               />
             </div>
           </div>
